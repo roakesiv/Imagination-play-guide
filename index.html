@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Magic Creature Card Maker</title>
   <link rel="stylesheet" href="styles.css?v=one-idea">
-  <link rel="stylesheet" href="rhea.css?v=islay-quest">
+  <link rel="stylesheet" href="ninesia.css?v=1">
   <link rel="stylesheet" href="grove.css?v=walking-trails">
   <link rel="stylesheet" href="groveTrailMap.css?v=walking-trails">
 </head>
@@ -17,7 +17,7 @@
         <h1 id="home-heading" tabindex="-1">Where will you play today?</h1>
       </header>
       <nav class="starting-paths" aria-label="Choose how to start">
-        <a class="start-print" href="#rhea">
+        <a class="start-print" href="#ninesia">
           <strong>Print an activity</strong>
           <span aria-hidden="true">→</span>
         </a>
@@ -32,11 +32,11 @@
           <div><h2>Easy mode – make for me</h2><p>Pick what to make and get a prompt for an AI image tool.</p></div>
           <span aria-hidden="true">→</span>
         </a>
-        <a class="start-rhea" href="#characters">
+        <a class="start-ninesia" href="#characters">
           <div>
-            <h2>Join the World of Rhea</h2>
+            <h2>Join the World of Ninesia</h2>
             <p>Meet the characters and print their posters.</p>
-            <span class="path-action">Explore Rhea <span aria-hidden="true">→</span></span>
+            <span class="path-action">Explore Ninesia <span aria-hidden="true">→</span></span>
           </div>
           <img class="home-preview" src="portraits/amor.webp" alt="" width="200" height="250">
         </a>
@@ -279,15 +279,15 @@
           </li>
         </ul>
       </section>
-      <a class="guide-link" href="#rhea">Back to Rhea printable books</a>
+      <a class="guide-link" href="#ninesia">Back to Ninesia printable books</a>
     </section>
 
     <section data-view="world" hidden aria-labelledby="world-heading">
       <header class="world-heading">
-        <h1 id="world-heading" tabindex="-1">The World of Rhea</h1>
+        <h1 id="world-heading" tabindex="-1">The World of Ninesia</h1>
       </header>
-      <nav class="world-menu" aria-label="Explore Rhea">
-        <a href="#rhea">Printable books</a>
+      <nav class="world-menu" aria-label="Explore Ninesia">
+        <a href="#ninesia">Printable books</a>
         <a href="#characters">Meet the characters</a>
       </nav>
       <section id="book-shelf" aria-labelledby="books-heading">
@@ -317,7 +317,7 @@
       </header>
       <nav class="poster-paths" aria-label="Poster options">
         <a href="#print-poster">
-          <strong>Print a Rhea poster</strong>
+          <strong>Print a Ninesia poster</strong>
           <span>Pick a character and open a ready-to-print PDF.</span>
         </a>
         <a href="#custom-picture">
@@ -325,21 +325,21 @@
           <span>Make a prompt for an AI tool that creates images.</span>
         </a>
       </nav>
-      <section id="rhea-print-panel" class="rhea-print-panel" aria-label="Print a Rhea poster" hidden>
+      <section id="ninesia-print-panel" class="ninesia-print-panel" aria-label="Print a Ninesia poster" hidden>
         <div class="poster-settings">
-          <label for="rhea-print-character">Rhea character</label>
-          <select id="rhea-print-character">
+          <label for="ninesia-print-character">Ninesia character</label>
+          <select id="ninesia-print-character">
             <option value="">Choose a character</option>
           </select>
-          <div id="rhea-print-links" hidden>
-            <div class="rhea-print-actions">
-              <a class="poster-print" id="rhea-poster-pdf">Open poster PDF</a>
-              <a class="party-secondary" id="rhea-party-pdf">Four party pictures</a>
+          <div id="ninesia-print-links" hidden>
+            <div class="ninesia-print-actions">
+              <a class="poster-print" id="ninesia-poster-pdf">Open poster PDF</a>
+              <a class="party-secondary" id="ninesia-party-pdf">Four party pictures</a>
             </div>
             <p class="poster-note">US Letter · 1 page. Choose Print in the PDF viewer, or Share → Print on a phone.</p>
           </div>
         </div>
-        <img id="rhea-print-preview" class="poster-preview" alt="" hidden>
+        <img id="ninesia-print-preview" class="poster-preview" alt="" hidden>
       </section>
       <form id="poster-form" class="poster-form" aria-label="Make a custom picture" hidden>
         <div class="poster-settings">
@@ -391,7 +391,7 @@
           <div id="poster-result" hidden>
             <label for="poster-prompt">Your picture prompt</label>
             <p class="poster-note" id="poster-next-step"></p>
-            <a class="guide-link" id="poster-reference" download hidden>Download Rhea reference picture</a>
+            <a class="guide-link" id="poster-reference" download hidden>Download Ninesia reference picture</a>
             <textarea id="poster-prompt" readonly></textarea>
             <button type="button" class="secondary-button" id="poster-copy">Copy prompt</button>
             <span role="status" id="poster-copy-status"></span>
@@ -411,7 +411,7 @@
             <li>Select <strong>Open PDF</strong>. In the PDF viewer, choose <strong>Print</strong>. On a phone, look in the Share or menu options.</li>
             <li>Pick the pages you want and your printer. You can also use <strong>Download</strong> to keep the whole book for later.</li>
           </ol>
-          <a class="guide-link" href="#rhea">Browse printable books →</a>
+          <a class="guide-link" href="#ninesia">Browse printable books →</a>
         </section>
         <section>
           <h2>Meet a character first</h2>
@@ -455,9 +455,9 @@
       </form>
 
       <details class="maker-options" id="storyCharacterOptions">
-        <summary>Use a Rhea character</summary>
+        <summary>Use a Ninesia character</summary>
         <div class="story-character-picker">
-          <p class="parent-script">Choose one of the six Rhea party characters, then select Use Character.</p>
+          <p class="parent-script">Choose one of the six Ninesia party characters, then select Use Character.</p>
           <div class="story-character-controls">
             <select id="storyCharacterSelect" aria-label="Story character"></select>
             <button class="secondary-button compact-button" type="button" id="useStoryCharacterButton">Use Character</button>
@@ -619,21 +619,21 @@
 
   <script src="content.js?v=toddler-pictures"></script>
   <script src="storyCharacters.js"></script>
-  <script src="promptTemplates.js?v=rhea-age-levels"></script>
+  <script src="promptTemplates.js?v=ninesia-age-levels"></script>
   <script src="promptBuilder.js"></script>
   <script src="storage.js"></script>
   <script src="script.js?v=one-idea"></script>
-  <script src="rheaVillagers.js"></script>
-  <script src="rheaBooks.js?v=print-activity"></script>
-  <script src="rheaStoryNotes.js"></script>
-  <script src="rheaPartyPrint.js?v=poster-paths"></script>
+  <script src="ninesiaVillagers.js"></script>
+  <script src="ninesiaBooks.js?v=print-activity"></script>
+  <script src="ninesiaStoryNotes.js"></script>
+  <script src="ninesiaPartyPrint.js?v=poster-paths"></script>
   <script src="groveCatalog.js"></script>
   <script src="groveTrails.js?v=walking-trails"></script>
   <script src="groveState.js?v=walking-trails"></script>
-  <script src="groveTrailMap.js?v=walking-trails"></script>
+  <script src="groveTrailMap.js?v=ninesia-walking-trails"></script>
   <script src="groveView.js?v=walking-trails"></script>
-  <script src="rheaView.js?v=islay-quest"></script>
+  <script src="ninesiaView.js?v=1"></script>
   <script src="easyIdeas.js"></script>
-  <script src="easyMode.js?v=easy-age-picker"></script>
+  <script src="easyMode.js?v=ninesia-easy-age-picker"></script>
 </body>
 </html>

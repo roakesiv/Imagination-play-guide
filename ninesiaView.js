@@ -1,5 +1,5 @@
 (() => {
-  const books = window.RHEA_BOOKS;
+  const books = window.NINESIA_BOOKS;
   const portraitIds = new Set(['amor', 'twinkle', 'bluebell', 'popstar', 'dash', 'river-snow', 'sara', 'libre', 'archimedes', 'nebula', 'princess', 'spot', 'rene', 'locke']);
 
   function element(tag, text, className) {
@@ -107,10 +107,10 @@
     if (illustration) {
       const actions = element('div', '', 'character-print-actions');
       const poster = element('a', 'Print this character', 'poster-print');
-      poster.href = window.rheaPartyPrint.printFile(character.id, 'poster');
+      poster.href = window.ninesiaPartyPrint.printFile(character.id, 'poster');
       poster.setAttribute('aria-label', 'Print this character: ' + character.name + ' poster');
       const party = element('a', 'Four party pictures', 'party-secondary');
-      party.href = window.rheaPartyPrint.printFile(character.id, 'party');
+      party.href = window.ninesiaPartyPrint.printFile(character.id, 'party');
       party.setAttribute('aria-label', 'Print four party pictures of ' + character.name);
       actions.append(poster, party, illustration);
       card.append(actions);
@@ -145,19 +145,19 @@
   const cast = document.getElementById('character-list');
   const party = window.storyCharacterContent.characters.map(heroProfile);
   cast.append(characterGroup('The party and their little helper', party));
-  cast.append(characterGroup('River Valley villagers', window.RHEA_VILLAGERS));
+  cast.append(characterGroup('River Valley villagers', window.NINESIA_VILLAGERS));
   const more = element('details', '', 'story-notes');
   const notes = element('div', '', 'character-grid');
-  const listedStories = window.RHEA_STORY_NOTES.filter(character => character.showInGallery !== false);
+  const listedStories = window.NINESIA_STORY_NOTES.filter(character => character.showInGallery !== false);
   notes.append(...listedStories.map(profile));
   more.append(element('summary', 'More from the stories'), notes);
   cast.append(more);
 
-  const printableCharacters = [...party, ...window.RHEA_VILLAGERS, ...listedStories]
+  const printableCharacters = [...party, ...window.NINESIA_VILLAGERS, ...listedStories]
     .filter(character => portraitIds.has(character.id));
-  const openPosterMaker = window.rheaPartyPrint.setup(printableCharacters);
+  const openPosterMaker = window.ninesiaPartyPrint.setup(printableCharacters);
   const posterPanels = {
-    'print-poster': document.getElementById('rhea-print-panel'),
+    'print-poster': document.getElementById('ninesia-print-panel'),
     'custom-picture': document.getElementById('poster-form')
   };
   const posterLinks = document.querySelectorAll('.poster-paths a');
@@ -171,7 +171,7 @@
     grove: ['grove', 'grove-heading'],
     easy: ['easy', 'easy-heading'],
     'more-to-try': ['more-to-try', 'more-heading'],
-    rhea: ['world', 'books-heading'],
+    ninesia: ['world', 'books-heading'],
     characters: ['world', 'characters-heading'],
     tutorial: ['tutorial', 'tutorial-heading'],
     posters: ['posters', 'posters-heading'],
@@ -186,6 +186,10 @@
     const isDirectoryCategory = target?.matches('.activity-directory h2[id]');
     const screen = hash.startsWith('grove/') ? 'grove' : hash;
     const route = isDirectoryCategory ? 'more-to-try' : Object.hasOwn(screens, screen) ? screen : 'home';
+    // Retire unrecognized bookmarks without carrying stale names into the URL.
+    if (route === 'home' && hash && hash !== 'home') {
+      window.history.replaceState(window.history.state, '', '#home');
+    }
     const [view, headingId] = screens[route];
     const previousRoute = document.body.dataset.route;
     document.body.dataset.route = route;
@@ -193,7 +197,7 @@
       section.hidden = section.dataset.view !== view;
     }
     document.getElementById('home-nav').hidden = route === 'home';
-    document.getElementById('book-shelf').hidden = route !== 'rhea';
+    document.getElementById('book-shelf').hidden = route !== 'ninesia';
     document.getElementById('world-cast').hidden = route !== 'characters';
     for (const link of document.querySelectorAll('.world-menu a')) {
       if (link.hash === '#' + route) link.setAttribute('aria-current', 'page');

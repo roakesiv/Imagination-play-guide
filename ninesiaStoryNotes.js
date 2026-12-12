@@ -1,6 +1,6 @@
 // Author notes from Character Tree, the Story Orchards concept, and the Orange Crystal outline.
 // These keys identify entries in the reader. The numbered guardians have working names in the guides.
-window.RHEA_STORY_NOTES = [
+window.NINESIA_STORY_NOTES = [
   {
     id: 'locke',
     name: 'Locke',

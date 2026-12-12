@@ -2,7 +2,7 @@
 // The author's phone export summary supplies additional details for six villagers.
 // The five named River Valley Town profile images confirm their printed card fields.
 // These IDs are for the public roster. Phone saves keep their original IDs.
-window.RHEA_VILLAGERS = [
+window.NINESIA_VILLAGERS = [
   {
     id: "princess",
     name: "Princess",

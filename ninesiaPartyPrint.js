@@ -23,7 +23,7 @@
       'Art treatment: ' + ink + '. Keep the subject fully inside the printable area.',
       subjectText ? 'Subject: ' + subjectText : '',
       item.details,
-      item.id ? 'Use the attached Rhea illustration as the appearance reference. Preserve the established silhouette, markings and accessories.' : '',
+      item.id ? 'Use the attached Ninesia illustration as the appearance reference. Preserve the established silhouette, markings and accessories.' : '',
       withPhoto ? photoInstruction : '',
       theme ? 'Occasion or theme: ' + theme : '',
       colors ? (ink === 'full color' ? 'Favorite colors: ' : 'Translate this palette into black-and-white line work and patterns: ') + colors : '',
@@ -38,11 +38,11 @@
   }
 
   function setupReadyPrint(characters) {
-    const picker = document.getElementById('rhea-print-character');
-    const actions = document.getElementById('rhea-print-links');
-    const poster = document.getElementById('rhea-poster-pdf');
-    const party = document.getElementById('rhea-party-pdf');
-    const preview = document.getElementById('rhea-print-preview');
+    const picker = document.getElementById('ninesia-print-character');
+    const actions = document.getElementById('ninesia-print-links');
+    const poster = document.getElementById('ninesia-poster-pdf');
+    const party = document.getElementById('ninesia-party-pdf');
+    const preview = document.getElementById('ninesia-print-preview');
     picker.append(...characters.map(character => new Option(character.name, character.id)));
 
     picker.addEventListener('change', () => {
@@ -99,7 +99,7 @@
 
     function open(preferDraft) {
       const cast = document.createElement('optgroup');
-      cast.label = 'The world of Rhea';
+      cast.label = 'The world of Ninesia';
       const family = document.createElement('optgroup');
       family.label = 'Your creatures';
       sources.clear();
@@ -172,7 +172,7 @@
       else reference.removeAttribute('href');
       const nextSteps = ['Copy the prompt into your image creator.'];
       if (withPhoto) nextSteps.push('Attach your reference picture there.');
-      if (item.id) nextSteps.push('Download and attach the Rhea illustration for the character.');
+      if (item.id) nextSteps.push('Download and attach the Ninesia illustration for the character.');
       document.getElementById('poster-next-step').textContent = nextSteps.join(' ');
       output.value = buildPrompt({
         subjectText, age: age.value, party, ink, versions, ownIdea, withPhoto, item,
@@ -187,5 +187,5 @@
     });
     return open;
   }
-  window.rheaPartyPrint = { printFile, setup, buildPrompt };
+  window.ninesiaPartyPrint = { printFile, setup, buildPrompt };
 })();

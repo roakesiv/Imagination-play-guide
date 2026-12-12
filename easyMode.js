@@ -114,7 +114,7 @@
       const withPhoto = idea.photo === 'yes';
       heading.textContent = idea.theme || type.selectedOptions[0].text;
       summary.textContent = [idea.subject, idea.setting, idea.creatures].filter(Boolean).join(' · ');
-      output.value = window.rheaPartyPrint.buildPrompt({
+      output.value = window.ninesiaPartyPrint.buildPrompt({
         ...idea, age, subjectText: withPhoto ? 'The subject of my attached photo' : idea.subject,
         creatures: withPhoto ? [idea.subject, idea.creatures].filter(Boolean).join(', ') : idea.creatures,
         versions: Number(idea.versions), party: type.value === 'party', withPhoto, ownIdea: true, item: {}

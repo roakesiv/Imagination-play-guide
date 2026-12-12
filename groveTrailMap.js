@@ -104,7 +104,7 @@
     const canvas = make('div', 'gt-terrain');
     const art = make('img', 'gt-country');
     art.src = 'grove/trail-country.webp';
-    art.alt = 'An overhead map of Amor’s Grove, from Lantern Gate to Islay Hill.';
+    art.alt = 'A bird’s-eye map of Amor’s Grove, from Lantern Gate to Islay Hill.';
     art.width = 800;
     art.height = 1000;
     canvas.append(art);
