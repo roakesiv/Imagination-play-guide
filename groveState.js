@@ -208,6 +208,45 @@
     return { total, counts, landmarks: Array.from(landmarks) };
   }
 
+  // Visits are append-only. Older v1 saves start at visit zero without a rewrite.
+  function quest(saved) {
+    const history = saved.questHistory || [];
+    const start = history.at(-1)?.endVisit ?? 0;
+    const stories = window.groveCatalog.quests;
+    const story = stories[history.length % stories.length];
+    const { total, counts, landmarks } = progress({ visits: saved.visits.slice(start) });
+    const remaining = story.tasks.filter(id => !counts[id]);
+    const goal = 10;
+    return {
+      story, number: history.length + 1, gems: total, goal, landmarks, remaining,
+      complete: total >= goal && remaining.length === 0
+    };
+  }
+
+  function celebrate(number) {
+    return change(saved => {
+      const current = quest(saved);
+      if (number !== current.number || !current.complete || saved.celebratedQuest === number) return false;
+      saved.celebratedQuest = number;
+      return true;
+    });
+  }
+
+  function nextQuest(number) {
+    return change(saved => {
+      const current = quest(saved);
+      if (number !== current.number || !current.complete) return false;
+      const visit = activeVisit(saved, saved.activeVisitId);
+      if (visit) visit.closed = true;
+      saved.activeVisitId = null;
+      saved.questHistory ??= [];
+      saved.questHistory.push({
+        title: current.story.title, gems: current.gems, endVisit: saved.visits.length
+      });
+      return true;
+    });
+  }
+
   function report(state, visitId) {
     const completions = [];
     const changes = [];
@@ -236,6 +275,6 @@
 
   window.groveState = {
     key, read, storageAvailable: () => persistent, setReady, startVisit, setResume,
-    startAttempt, nameAttempt, confirm, finish, progress, report, reward, suggestions, journey, travel
+    startAttempt, nameAttempt, confirm, finish, progress, quest, celebrate, nextQuest, report, reward, suggestions, journey, travel
   };
 })();

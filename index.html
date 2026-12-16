@@ -3,51 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Magic Creature Card Maker</title>
+  <title>Imagination Play Guide</title>
   <link rel="stylesheet" href="styles.css?v=one-idea">
-  <link rel="stylesheet" href="ninesia.css?v=1">
-  <link rel="stylesheet" href="grove.css?v=walking-trails">
-  <link rel="stylesheet" href="groveTrailMap.css?v=walking-trails">
+  <link rel="stylesheet" href="ninesia.css?v=5.1">
+  <link rel="stylesheet" href="grove.css?v=5.1-adventure">
+  <link rel="stylesheet" href="groveTrailMap.css?v=5.1-adventure">
 </head>
 <body>
   <main class="app-shell">
     <section data-view="home" aria-labelledby="home-heading">
-      <header class="world-heading">
-        <p class="eyebrow">Magic Creature Card Maker</p>
-        <h1 id="home-heading" tabindex="-1">Where will you play today?</h1>
+      <header class="home-welcome">
+        <p>Imagination Play Guide</p>
+        <h1 id="home-heading" tabindex="-1">What shall we do today?</h1>
       </header>
       <nav class="starting-paths" aria-label="Choose how to start">
-        <a class="start-print" href="#ninesia">
-          <strong>Print an activity</strong>
-          <span aria-hidden="true">→</span>
+        <a href="#ninesia">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M7 15V4h18v11M7 24H3V12h26v12h-4" fill="#b5ddd0"/><path d="M9 19h14v10H9z" fill="white"/><path d="M12 23h8m-8 3h5M24 15h1"/></svg>
+          <div><h2>Print Activity Books</h2><p>Choose an age and print a book or a few pages.</p></div>
         </a>
-        <a class="start-grove" href="#grove">
-          <div>
-            <h2>Islay Quest</h2>
-            <p>Play in Amor’s Grove. Each activity brings a little more of her home to life.</p>
-            <span class="path-action">Enter Amor’s Grove <span aria-hidden="true">→</span></span>
-          </div>
+        <a href="#create">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M8 11 6 3l7 5m6 0 7-5-2 8" fill="#ffc66b"/><path d="M5 16Q1 15 2 9l7 2c3-6 11-6 14 0l7-2q1 6-3 7v5c0 10-22 10-22 0z" fill="#fac0a0"/><path d="M11 16v1m10-1v1m-8 5q3 3 6 0"/></svg>
+          <div><h2>Make a Creature</h2><p>Dream up a new friend and save its card.</p></div>
         </a>
-        <a class="start-easy" href="#easy">
-          <div><h2>Easy mode – make for me</h2><p>Pick what to make and get a prompt for an AI image tool.</p></div>
-          <span aria-hidden="true">→</span>
+        <a href="#grove">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 13 9 6h14l6 7-13 15z" fill="#dcc4fb"/><path d="M3 13h26M16 28l-6-15 6-7 6 7-6 15M9 6l1 7m13-7-1 7" /></svg>
+          <div><h2>Easy Mode</h2><p>Follow Amor’s quest and earn gems together.</p></div>
         </a>
-        <a class="start-ninesia" href="#characters">
-          <div>
-            <h2>Join the World of Ninesia</h2>
-            <p>Meet the characters and print their posters.</p>
-            <span class="path-action">Explore Ninesia <span aria-hidden="true">→</span></span>
-          </div>
-          <img class="home-preview" src="portraits/amor.webp" alt="" width="200" height="250">
+        <a href="#characters">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="m3 7 9-3 8 4 9-3v20l-9 3-8-4-9 3z" fill="#b8dfed"/><path d="M12 4v7m0 9v4m8-16v4m0 9v7M6 20q3-7 10-4t9-4" stroke-dasharray="2 3"/><path d="m22 10 5 5m0-5-5 5"/></svg>
+          <div><h2>Explore Ninesia</h2><p>Meet the characters and visit Amor’s Grove.</p></div>
         </a>
-        <a class="start-create" href="#create">
-          <h2>Build your own</h2>
-          <p>Dream up a creature with your child and save its card.</p>
-          <span class="path-action">Make a creature <span aria-hidden="true">→</span></span>
+        <a href="#grove/activities">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="m6 28-2-2 14-14 2 2z" fill="#fff"/><path d="m21 3 2 5 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1z" fill="#ffce61"/><path d="M6 7v6m-3-3h6m15 12v6m-3-3h6"/></svg>
+          <div><h2>Have Fun</h2><p>Pick a quick activity or invent your own.</p></div>
         </a>
-        <a class="start-guide" href="#posters"><strong>Posters &amp; party pictures</strong><span>Print a character or make a custom design <span aria-hidden="true">→</span></span></a>
-        <a class="start-guide" href="#more-to-try"><strong>More interesting stuff to try</strong><span>Browse free activities for ages 4 and 6 <span aria-hidden="true">→</span></span></a>
-        <a class="start-guide" href="#tutorial"><strong>Parent tutorial</strong><span>A quick guide to your first visit <span aria-hidden="true">→</span></span></a>
+        <a href="#tutorial">
+          <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M2 6q7-2 14 2 7-4 14-2v20q-8-2-14 1-6-3-14-1z" fill="#f9c6c4"/><path d="M16 8v19M6 12l6 1m-6 4 6 1m8-5 6-1m-6 6 6-1"/></svg>
+          <div><h2>Tips &amp; Instructions for Parents</h2><p>Learn how to print, prepare and play.</p></div>
+        </a>
       </nav>
     </section>
 
@@ -55,7 +48,7 @@
     <section id="grove-screen" data-view="grove" hidden aria-labelledby="grove-heading"></section>
 
     <section data-view="easy" hidden aria-labelledby="easy-heading">
-      <header class="world-heading"><h1 id="easy-heading" tabindex="-1">Easy mode</h1></header>
+      <header class="world-heading"><h1 id="easy-heading" tabindex="-1">Quick printable prompts</h1></header>
       <div class="easy-panel">
         <p class="easy-intro">You’ll get a prompt to paste into an AI tool that can create images.</p>
         <div class="easy-setup">
@@ -300,6 +293,10 @@
           </select>
         </div>
         <p id="volume-status" class="visually-hidden" role="status"></p>
+        <nav class="world-menu" aria-label="More ways to print">
+          <a href="#easy">Quick printable prompts</a>
+          <a href="#posters">Posters &amp; party pictures</a>
+        </nav>
         <div id="volume-list" class="book-list"></div>
         <a class="guide-link" href="#more-to-try">More interesting stuff to try <span aria-hidden="true">→</span></a>
       </section>
@@ -307,6 +304,7 @@
         <h2 id="characters-heading" tabindex="-1">Meet the characters</h2>
         <p>Open a character to print a full-page poster or four cut-apart pictures. Choose Print in the PDF viewer, or Share → Print on a phone.</p>
         <a href="#custom-picture" class="guide-link">Make a custom poster or party sheet</a>
+        <nav class="world-menu" aria-label="Visit Ninesia"><a href="#grove">Visit Amor’s Grove</a><a href="#posters">Posters &amp; party pictures</a></nav>
         <div id="character-list"></div>
       </section>
     </section>
@@ -402,12 +400,20 @@
     </section>
 
     <section data-view="tutorial" hidden aria-labelledby="tutorial-heading">
-      <header class="world-heading"><h1 id="tutorial-heading" tabindex="-1">Parent tutorial</h1></header>
+      <header class="world-heading"><h1 id="tutorial-heading" tabindex="-1">Tips &amp; Instructions for Parents</h1></header>
       <div class="parent-guide">
+        <section>
+          <h2>Play a little at a time</h2>
+          <p>Open Easy Mode and choose <strong>Prepare to play</strong> to check materials. Mark what’s ready, then try <strong>Pick from 3</strong>. Read Amor’s invitation aloud and let your child change the plan.</p>
+          <p>Choose <strong>We did it!</strong> after playing. Go Home to pause, or finish today’s visit for a report. Progress stays in this browser.</p>
+          <p>Help Amor finish six tasks and collect at least ten gems. Every activity counts toward the gems, including repeats and your own ideas. A gold check on the map marks each activity you’ve played this quest. Choose a task from the quest list to go straight there.</p>
+          <p>Start the next adventure when you’re ready. Your discoveries and family gem total carry over.</p>
+          <a class="guide-link" href="#grove">Open Easy Mode →</a>
+        </section>
         <section>
           <h2>Print something for today</h2>
           <ol>
-            <li>Choose <strong>Print an activity</strong> on Home, then pick an age. Each volume shows its characters and their page ranges.</li>
+            <li>Choose <strong>Print Activity Books</strong> on Home, then pick an age. Each volume shows its characters and their page ranges.</li>
             <li>Select <strong>Open PDF</strong>. In the PDF viewer, choose <strong>Print</strong>. On a phone, look in the Share or menu options.</li>
             <li>Pick the pages you want and your printer. You can also use <strong>Download</strong> to keep the whole book for later.</li>
           </ol>
@@ -425,7 +431,7 @@
             <li>Select <strong>Make Creature</strong> for a summary and an image prompt. If you want a picture, copy the prompt into your image creator.</li>
             <li>Select <strong>Save Creature</strong> to keep the card in this browser. <strong>Export Saved Data</strong> downloads your current draft and saved cards as a JSON file. The maker currently supports export only.</li>
           </ol>
-          <a class="guide-link" href="#create">Build your own →</a>
+          <a class="guide-link" href="#create">Make a Creature →</a>
         </section>
       </div>
     </section>
@@ -627,12 +633,12 @@
   <script src="ninesiaBooks.js?v=print-activity"></script>
   <script src="ninesiaStoryNotes.js"></script>
   <script src="ninesiaPartyPrint.js?v=poster-paths"></script>
-  <script src="groveCatalog.js"></script>
+  <script src="groveCatalog.js?v=5.1-adventure"></script>
   <script src="groveTrails.js?v=walking-trails"></script>
-  <script src="groveState.js?v=walking-trails"></script>
-  <script src="groveTrailMap.js?v=ninesia-walking-trails"></script>
-  <script src="groveView.js?v=walking-trails"></script>
-  <script src="ninesiaView.js?v=1"></script>
+  <script src="groveState.js?v=5.1-adventure"></script>
+  <script src="groveTrailMap.js?v=5.1-adventure"></script>
+  <script src="groveView.js?v=5.1-adventure"></script>
+  <script src="ninesiaView.js?v=5.1"></script>
   <script src="easyIdeas.js"></script>
   <script src="easyMode.js?v=ninesia-easy-age-picker"></script>
 </body>

@@ -74,7 +74,7 @@
     },
     {
       id: 'read', title: 'Read with Amor', icon: '📖',
-      invitation: 'Bring me any book. Which part should we read together?',
+      invitation: 'Everyone’s ears are perked up for a story. Bring me any book. Which part should we read together?',
       materials: ['Any book'],
       parentTip: 'Invite a child to turn the pages or tell you what is happening in a picture. Rereading the same book counts each time.',
       pages: [],
@@ -94,7 +94,7 @@
     },
     {
       id: 'clean-up', title: 'Help clean up', icon: '🧹',
-      invitation: 'Choose one little place we can make cozy together.',
+      invitation: 'My friends are coming over! Can you put a few things away to make a cozy spot?',
       materials: ['One small spot to tidy'],
       parentTip: 'Choose a job with a visible finish, such as returning a few blocks to their box. Let the children decide when their spot feels cozy.',
       pages: [],
@@ -124,8 +124,8 @@
     },
     {
       id: 'build', title: 'Build something', icon: '🧱',
-      invitation: 'Will you build something for my clearing? When you’re ready, tell me what you made.',
-      materials: ['Blocks, Magna-Tiles, a railroad, or another construction set'],
+      invitation: 'A little mouse is looking for a snug spot. Can you build a shelter with LEGO, blocks or anything handy? Tell me what you made.',
+      materials: ['LEGO, blocks, Magna-Tiles, a railroad, or another construction set'],
       parentTip: 'The children can build together or bring you something they already made. Ask them to show you one part of it.',
       pages: [],
       landmark: landmark('clearing-workshop', 'Clearing workshop', '🛖', 11, 86, 'A workshop appears in the clearing.'),
@@ -134,7 +134,7 @@
     },
     {
       id: 'learn', title: 'Learn something new', icon: '🔍',
-      invitation: 'Show or tell me one thing you figured out today.',
+      invitation: 'My discovery book has a blank page. Show or tell me one thing you figured out today.',
       materials: ['A discovery to share'],
       parentTip: 'Invite a demonstration, a gesture, or a few words. A small discovery counts.',
       pages: [],
@@ -164,6 +164,33 @@
     }
   ];
 
+  // Browse the same activity records without changing their map stops or save IDs.
+  const groups = [
+    { title: 'Art & Stories', hint: 'Reading and drawing', ids: ['read', 'art'] },
+    { title: 'Nature', hint: 'Walks and listening', ids: ['winter-walk', 'listen'] },
+    { title: 'Magic', hint: 'Wands and experiments', ids: ['flower-wand', 'water-drop'] },
+    { title: 'Holiday & Traditions', hint: 'Family celebrations', ids: ['celebrate'] },
+    { title: 'Imagination', hint: 'Invent a task or share a discovery', ids: ['custom', 'learn'] },
+    { title: 'Make & Magic', hint: 'LEGO, blocks and crafts', ids: ['build', 'pine-cone'] },
+    { title: 'Help & House', hint: 'Cleaning and kindness', ids: ['clean-up', 'kindness'] },
+    { title: 'Bake & Eat', hint: 'Cooking and tasting', ids: ['bake', 'new-food'] }
+  ];
+
+  const quests = [
+    {
+      title: 'A Cozy Clearing',
+      intro: 'My little friends need a cozy place to sleep. Can we build them a shelter and tuck them in with a story?',
+      ending: 'Listen! The clearing is full of tiny snores. You gave everyone a safe, warm place to dream.',
+      tasks: ['kindness', 'read', 'clean-up', 'listen', 'art', 'build']
+    },
+    {
+      title: 'The Winter Parade',
+      intro: 'The first frost is here! Will you help me gather winter wonders for a parade through the grove?',
+      ending: 'The parade winds past the creek, waving your pictures in the air. What a way to welcome winter!',
+      tasks: ['kindness', 'read', 'clean-up', 'winter-walk', 'art', 'learn']
+    }
+  ];
+
   const byId = Object.fromEntries(activities.map(activity => [activity.id, activity]));
-  window.groveCatalog = { activities, byId, starter, keepsake, winterRecord };
+  window.groveCatalog = { quests, groups, activities, byId, starter, keepsake, winterRecord };
 })();

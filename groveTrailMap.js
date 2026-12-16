@@ -95,6 +95,10 @@
       placeAt(prop, x, y);
       prop.style.width = size + '%';
       prop.append(picture(activity));
+      if (progress.quest.landmarks.includes(mark.id)) {
+        prop.classList.add('is-earned');
+        prop.setAttribute('aria-label', mark.title + ' · earned this quest');
+      }
       canvas.append(prop);
     }
   }

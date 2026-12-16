@@ -260,17 +260,75 @@
     return panel;
   }
 
+  function questEnding(panel, number, story) {
+    const note = element('div', 'gv-ending');
+    note.setAttribute('role', 'status');
+    note.append(element('strong', '', 'Quest complete!'));
+    const next = action('Start next adventure', async () => {
+      await state.nextQuest(number);
+      if (location.hash === '#grove') render('grove');
+      else return '#grove';
+    });
+    panel.append(note, element('p', '', 'Your map and family gems stay with you. Any open visit will end.'), next);
+    state.celebrate(number).then(first => {
+      if (first && note.isConnected) {
+        note.classList.add('gv-celebration');
+        note.prepend(symbol('✦ ◆ ✦'));
+        note.append(element('p', '', '“' + story.ending + '”'));
+      }
+      updateSaveNotice();
+    });
+  }
+
+  function questPanel(id, quest, showIntro = false) {
+    const panel = element('section', 'gv-quest');
+    const { story, number, gems, goal, remaining } = quest;
+    const line = element('div', 'gv-tally');
+    line.append(element('strong', '', 'Quest ' + number + ' · ' + story.title));
+    for (const [label, value, target] of [
+      ['Gems', gems, goal], ['Tasks', story.tasks.length - remaining.length, story.tasks.length]
+    ]) {
+      const meter = element('label', '', label + ' ' + value + '/' + target);
+      const bar = element('progress');
+      bar.max = target;
+      bar.value = Math.min(value, target);
+      meter.append(bar);
+      line.append(meter);
+    }
+    panel.append(line);
+    if (showIntro && !quest.complete) panel.append(element('p', 'gv-intro', '“' + story.intro + '”'));
+    if (remaining.length) {
+      const list = element('details');
+      const hint = gems >= goal ? 'Enough gems! ' : '';
+      list.append(element('summary', '', hint + 'Choose a task still to do (' + remaining.length + ')'));
+      const choices = element('div', 'gv-tasks');
+      for (const key of remaining) {
+        choices.append(action(byId[key].title, () => choose(id, byId[key], 'map'), 'gv-button secondary'));
+      }
+      list.append(choices);
+      panel.append(list);
+    }
+    if (!quest.complete && gems < goal) {
+      const tip = remaining.length ? 'Every activity earns a gem, even repeats.' :
+        'All tasks done! Play any activity to earn ' + (goal - gems) + ' more ' + (goal - gems === 1 ? 'gem.' : 'gems.');
+      panel.append(element('p', '', tip));
+    }
+    if (quest.complete) questEnding(panel, number, story);
+    return panel;
+  }
+
   function mapScreen(saved, progress, id, isEntry = false) {
     const place = trails.byId[state.journey(saved, progress).placeId];
     const top = element('div', 'gv-journey-header');
     top.append(heading('Amor’s Grove', 'Islay Quest'), familyGems(progress.total));
     screen.append(top);
-    if (isEntry) {
+    const showControls = isEntry && (!progress.quest.complete || saved.activeVisitId);
+    if (showControls) {
       const controls = row(adventureControl(saved), link('Prepare to play', '#grove/prep', 'gv-link'));
       controls.classList.add('gv-entry-controls');
       screen.append(controls);
     }
-    screen.append(element('p', 'gv-map-guide', 'Tap a place to walk there with Amor.'));
+    screen.append(questPanel(id, progress.quest, true), element('p', 'gv-map-guide', 'Tap a place to walk there with Amor.'));
     const board = worldMap(saved, progress, id);
     const panel = stopPanel(place, progress, id, board);
     const layout = element('div', 'gv-journey-layout');
@@ -278,7 +336,7 @@
     sidebar.append(panel, forkLinks(id));
     layout.append(board, sidebar);
     screen.append(layout);
-    if (!isEntry) screen.append(row(link('Prepare to play', '#grove/prep', 'gv-link')));
+    if (!showControls) screen.append(row(link('Prepare to play', '#grove/prep', 'gv-link')));
     const welcomeNote = element('details', 'gv-notes');
     welcomeNote.append(element('summary', '', 'Read Amor’s welcome'), dialogue(welcome));
     screen.append(welcomeNote);
@@ -286,6 +344,13 @@
       const changes = element('details', 'gv-notes');
       changes.append(element('summary', '', 'Discoveries on the map'), discoveryList(progress.landmarks));
       screen.append(changes);
+    }
+    if (saved.questHistory?.length) {
+      const history = element('details', 'gv-notes');
+      const list = element('ol');
+      saved.questHistory.forEach(item => list.append(element('li', '', item.title + ' · ' + gems(item.gems))));
+      history.append(element('summary', '', 'Past adventures (' + saved.questHistory.length + ')'), list);
+      screen.append(history);
     }
     if (pendingArrival?.id === id && pendingArrival.placeId === place.id) {
       pendingArrival = null;
@@ -315,6 +380,7 @@
     if (location.hash !== origin) return;
     const saved = state.read();
     const progress = state.progress(saved);
+    progress.quest = state.quest(saved);
     const destination = trails.placeForActivity(activity.id);
     const openCard = async () => {
       if (location.hash !== origin) return;
@@ -350,7 +416,7 @@
   }
 
   function pickThree(saved, id, progress) {
-    screen.append(heading('Pick from 3'));
+    screen.append(heading('Pick from 3'), questPanel(id, progress.quest));
     const list = element('div', 'gv-options gv-three');
     const onChoose = activity => choose(id, activity, 'three');
     for (const activityId of state.suggestions(saved.readyIds, defaults, namedIds)) {
@@ -362,15 +428,22 @@
   function allActivities(id, progress) {
     screen.append(heading('See all activities'), element('p', 'gv-lede', 'Choose an activity and Amor will walk there with you.'));
     const onChoose = activity => choose(id, activity, 'all');
-    screen.append(row(link('Back to map', path(id, 'map'), 'gv-link'), link('Pick from 3', path(id, 'three'), 'gv-link')));
-    for (const place of trails.places) {
+    if (id) screen.append(row(link('Back to map', path(id, 'map'), 'gv-link'), link('Pick from 3', path(id, 'three'), 'gv-link')));
+    else screen.append(link('Go to Amor’s Grove', '#grove', 'gv-link'));
+    const directory = element('div', 'gv-directory');
+    for (const group of window.groveCatalog.groups) {
+      const section = element('details', 'gv-group');
+      const summary = element('summary');
+      summary.append(element('strong', '', group.title), element('span', '', group.hint));
       const list = element('div', 'gv-options');
-      for (const activityId of place.activityIds) list.append(activityOption(byId[activityId], onChoose, progress));
-      screen.append(element('h2', 'gv-subheading', place.name), list);
+      for (const key of group.ids) list.append(activityOption(byId[key], onChoose, progress));
+      section.append(summary, list);
+      directory.append(section);
     }
+    screen.append(directory, questPanel(id, progress.quest));
   }
 
-  function activityCard(id, attempt, from) {
+  function activityCard(id, attempt, from, progress) {
     const activity = byId[attempt.activityId];
     screen.append(heading(activity.title, trails.byId[trails.placeForActivity(activity.id)].name), dialogue(activity.invitation));
     const notes = element('section', 'gv-setout');
@@ -385,7 +458,7 @@
     screen.append(row(action('We did it!', async () => {
       const confirmed = await state.confirm(id, attempt.id, input?.value);
       return confirmed ? path(id, 'reward', attempt.id) : '#grove';
-    }), link('Choose again', path(id, from), 'gv-button secondary')));
+    }), link('Choose again', path(id, from), 'gv-button secondary')), questPanel(id, progress.quest));
   }
 
   function customName(id, attempt) {
@@ -410,6 +483,7 @@
     const foundCrossing = earned.first && activity.id === 'pine-cone';
     if (foundCrossing) summary.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing is open. Follow the lights from the Wish Tree to the Wand Garden.'));
     screen.append(summary);
+    if (!visit.closed) screen.append(questPanel(visit.id, progress.quest));
     const board = worldMap(saved, progress, visit.id, { readOnly: visit.closed, highlight: earned.first ? activity.landmark.id : undefined });
     if (!visit.closed && activity.id === 'custom') customName(visit.id, attempt);
     if (visit.closed) screen.append(row(link('Visit report', path(visit.id, 'report'), 'gv-button primary')));
@@ -488,10 +562,12 @@
   function render(hash, remember = true) {
     const saved = state.read();
     const progress = state.progress(saved);
+    progress.quest = state.quest(saved);
     const [, id, step, attemptId, source] = hash.split('/');
     const visit = saved.visits.find(item => item.id === id);
     screen.replaceChildren();
-    if (id === 'prep') preparation(saved);
+    if (id === 'activities') allActivities(null, progress);
+    else if (id === 'prep') preparation(saved);
     else if (!visit || !step) mapScreen(saved, progress, saved.activeVisitId, true);
     else {
       const attempt = visit.attempts.find(item => item.id === attemptId);
@@ -511,7 +587,7 @@
         case 'start': startCard(id); break;
         case 'three': pickThree(saved, id, progress); break;
         case 'all': allActivities(id, progress); break;
-        case 'activity': activityCard(id, attempt, ['map','three'].includes(source) ? source : 'all'); break;
+        case 'activity': activityCard(id, attempt, ['map','three'].includes(source) ? source : 'all', progress); break;
         case 'reward': rewardCard(saved, visit, attempt, progress); break;
         case 'close': closing(id); break;
         case 'report': visitReport(id, saved, progress); break;

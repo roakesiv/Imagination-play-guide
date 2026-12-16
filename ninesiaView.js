@@ -214,7 +214,7 @@
     }
     if (view === 'grove') window.groveView.render(hash);
     const heading = document.getElementById(headingId);
-    document.title = route === 'home' || route === 'create' ? 'Magic Creature Card Maker' : heading.textContent + ' | Magic Creature Card Maker';
+    document.title = route === 'home' ? 'Imagination Play Guide' : heading.textContent + ' | Imagination Play Guide';
     if (isDirectoryCategory) {
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: 'start' });

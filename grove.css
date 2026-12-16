@@ -11,6 +11,32 @@ body[data-route="grove"] { min-height: 100vh; background-repeat: no-repeat; }
   overflow-wrap: anywhere;
 }
 
+.gv-quest {
+  margin: 14px 0;
+  padding: 12px 16px;
+  background: #fff9e7;
+  border: 1px solid #d7bf83;
+  border-radius: 14px;
+  color: var(--grove-ink);
+}
+.gv-tally { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; }
+.gv-tally strong { flex: 1 1 16rem; font: bold 1.22rem Georgia, serif; }
+.gv-tally label { flex: 1 1 6rem; font-weight: 700; }
+.gv-tally progress { display: block; width: 100%; height: 12px; accent-color: #247050; }
+.gv-quest summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: var(--grove-green); }
+.gv-quest p { margin: 6px 0; line-height: 1.4; }
+.gv-quest .gv-intro { margin: 10px 0 0; font: 1.1rem/1.4 Georgia, serif; }
+.gv-ending { margin-top: 12px; font: 1.2rem/1.35 Georgia, serif; }
+.gv-celebration {
+  padding: 14px;
+  text-align: center;
+  background: radial-gradient(ellipse, #fffbea, #ffe29d);
+  border-radius: 10px;
+}
+.gv-celebration .gv-icon { display: block; color: #815019; }
+.gv-quest .gv-button.primary { margin-top: 6px; }
+.gv-tasks { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .gv-heading { margin: 14px 0; }
 .gv-heading h1, .gv-subheading, .gv-packet h2, .gv-setout h2, .gv-prep-card h2, .gv-reward-summary h2 {
   font-family: Georgia, 'Times New Roman', serif;
@@ -131,6 +157,15 @@ body[data-route="grove"] { min-height: 100vh; background-repeat: no-repeat; }
 .gv-option-copy strong { font-size: 1.04rem; color: var(--grove-ink); }
 .gv-option-copy small { color: #49634c; font-size: .87rem; }
 .gv-chevron { margin-inline-start: auto; font-size: 1.7rem; line-height: 1; color: #67805f; }
+.gv-directory { display: grid; align-items: start; gap: 10px; }
+.gv-group { border: 1px solid var(--grove-line); border-radius: 12px; background: var(--grove-paper); }
+.gv-group summary { padding: 12px 16px; color: var(--grove-green); cursor: pointer; }
+.gv-group summary span { display: block; margin-left: 1.1rem; color: var(--grove-text); font-size: .93rem; }
+.gv-group .gv-options { margin: 0 10px 10px; }
+.gv-group .gv-option { background: #f1f7ed; }
+@media (min-width: 700px) {
+  .gv-directory { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .gv-three .gv-option { min-height: 86px; border-color: #9cb094; }
 .gv-subheading { margin: 24px 0 10px; font-size: 1.6rem; }
 .gv-packet, .gv-setout, .gv-reward-summary, .gv-notes, .gv-prep-card {

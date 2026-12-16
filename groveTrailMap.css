@@ -195,6 +195,20 @@ button.gt-stop:focus-visible { z-index: 9; outline: 3px solid #1b6086; outline-o
   box-shadow: 0 0 3px 1px #ffd76b;
   transform: skewY(-17deg);
 }
+.gt-landmark.is-earned::before {
+  content: "✓";
+  position: absolute;
+  z-index: 1;
+  right: -12%;
+  top: -16%;
+  background: #ffdf7d;
+  color: #153e30;
+  border: 1px solid #855b1a;
+  border-radius: 50%;
+  text-align: center;
+  width: 1.35em;
+  font: bold clamp(10px, 2vw, 14px)/1.35 system-ui, sans-serif;
+}
 .gt-landmark.is-new {
   z-index: 4;
   filter: drop-shadow(0 0 2px white) drop-shadow(0 0 5px #ffd354) drop-shadow(0 2px 1px #615b38);
