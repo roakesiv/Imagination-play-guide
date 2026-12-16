@@ -44,6 +44,23 @@
     return card;
   }
 
+  function showWinterBook(book) {
+    const cover = element('img');
+    cover.loading = 'lazy';
+    cover.src = book.cover;
+    cover.alt = '';
+    cover.width = 306;
+    cover.height = 396;
+    const details = element('div');
+    details.append(
+      element('p', 'Family Grimoire starter', 'eyebrow'),
+      element('h3', book.title),
+      element('p', book.ref, 'book-meta')
+    );
+    const guide = element('p', 'Try a California Central Coast nature walk and a pine cone craft. The weekend plan on page 10 starts with pages 1, 2, 4, 5, 7 and 8.', 'winter-guide');
+    document.querySelector('#book-shelf .winter-book').append(cover, details, guide, bookLinks(book));
+  }
+
   function setupVolumePicker() {
     const picker = document.getElementById('volume-age');
     const results = document.getElementById('volume-list');
@@ -141,6 +158,7 @@
     return group;
   }
 
+  showWinterBook(window.WINTER_BOOK);
   setupVolumePicker();
   const cast = document.getElementById('character-list');
   const party = window.storyCharacterContent.characters.map(heroProfile);

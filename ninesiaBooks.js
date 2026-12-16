@@ -20,6 +20,14 @@ const ninesiaVolumeChapters = {
   ]
 };
 
+// Shared by the print shelf and Grove preparation, independent of the age picker.
+window.WINTER_BOOK = {
+  title: "My First Winter Book",
+  file: "printables/my-first-winter-book-2026-27.pdf",
+  cover: "printables/my-first-winter-book-2026-27.webp",
+  ref: "Winter 2026–27 · 10 pages · 19.7 MB"
+};
+
 // Finished volumes that parents can download directly.
 window.NINESIA_BOOKS = [
   {

@@ -119,6 +119,7 @@
   function pageLinks(page, openLabel) {
     const group = element('div', 'gv-file');
     const open = link(openLabel || page.title, page.file, 'book-open');
+    if (openLabel) open.setAttribute('aria-label', openLabel + ' for ' + page.title);
     const download = link('Download', page.file, '');
     download.download = page.title + '.pdf';
     download.setAttribute('aria-label', 'Download ' + page.title);
@@ -184,8 +185,17 @@
   function preparation(saved) {
     screen.append(heading('Prepare to play'), element('p', 'gv-lede', 'Mark the activities you have ready. Amor suggests the first three named activities you mark and fills any open spots with easy ideas. Do your own is always a separate choice.'));
     const pack = element('section', 'gv-packet');
-    pack.append(element('h2', '', 'Two craft sheets'), pageLinks(starter, 'Print for Amor’s Grove'));
-    screen.append(pack, row(adventureControl(saved), link('Back to grove', '#grove', 'gv-link')));
+    pack.append(element('h2', '', 'Two craft sheets'), pageLinks(starter));
+    const book = window.WINTER_BOOK;
+    const winter = element('section', 'gv-packet gv-winter');
+    winter.append(
+      element('h2', '', book.title),
+      element('p', 'gv-page-ref', 'Family Grimoire starter · See page 10 for a weekend plan.'),
+      pageLinks(book, 'Open PDF')
+    );
+    const printables = element('div', 'gv-printables');
+    printables.append(pack, winter);
+    screen.append(printables, row(adventureControl(saved), link('Back to grove', '#grove', 'gv-link')));
     const items = element('div', 'gv-prep-list');
     for (const activity of activities) {
       const card = element('article', 'gv-prep-card');

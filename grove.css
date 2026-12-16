@@ -168,11 +168,16 @@ body[data-route="grove"] { min-height: 100vh; background-repeat: no-repeat; }
 }
 .gv-three .gv-option { min-height: 86px; border-color: #9cb094; }
 .gv-subheading { margin: 24px 0 10px; font-size: 1.6rem; }
+.gv-printables { display: grid; gap: 10px; }
+.gv-printables .gv-packet, .gv-printables .gv-file { display: flex; flex-direction: column; }
+.gv-printables .gv-file { flex: 1; margin: 0; }
+.gv-printables .book-actions { margin-top: auto; padding-top: 6px; }
 .gv-packet, .gv-setout, .gv-reward-summary, .gv-notes, .gv-prep-card {
   padding: clamp(15px, 3.2vw, 23px); background: var(--grove-paper);
   border: 1px solid var(--grove-line); border-radius: 12px;
 }
 .gv-packet, .gv-reward-summary { background: #f6efd8; border-color: #c9bc99; }
+.gv-winter { background: #e9f3f1; border-color: #bacfce; }
 .gv-packet h2, .gv-setout h2, .gv-reward-summary h2 { margin-bottom: 8px; font-size: 1.45rem; }
 .gv-setout p { margin: 8px 0; max-width: 66ch; }
 .gv-material-list { margin: 6px 0 12px; padding-inline-start: 1.25rem; }
@@ -215,7 +220,7 @@ body[data-route="grove"] { min-height: 100vh; background-repeat: no-repeat; }
 
 @media (min-width: 650px) {
   .gv-journey-layout { grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr); }
-  .gv-options, .gv-prep-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gv-options, .gv-prep-list, .gv-printables { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gv-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .gv-three .gv-option { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; }
   .gv-three .gv-token { width: 54px; height: 54px; font-size: 1.9rem; }

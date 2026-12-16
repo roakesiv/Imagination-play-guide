@@ -72,6 +72,30 @@ body:not([data-route="create"]) {
 .world-menu a:hover, .book-actions a:hover { text-decoration: underline; }
 #book-shelf > h2, #world-cast > h2 { margin-bottom: 5px; }
 #book-shelf > p { color: var(--muted); }
+.winter-book {
+  display: grid; grid-template-columns: clamp(68px, 19vw, 136px) minmax(0, 1fr);
+  align-items: center; gap: 12px clamp(12px, 3vw, 24px);
+  margin: 14px 0 24px; padding: clamp(14px, 3vw, 22px);
+  border: 1px solid #bacfce; border-radius: 12px;
+  background: linear-gradient(120deg, #e2f1ed, #f5f4fc);
+}
+.winter-book img {
+  display: block; width: 100%; height: auto; border-radius: 2px 5px 5px 2px;
+  box-shadow: 0 2px 3px #213d3730, 0 6px 14px #213d371f;
+}
+.winter-book .eyebrow { margin: 0 0 3px; font-size: .75rem; letter-spacing: .07em; }
+.winter-book h3, .volumes-heading {
+  margin: 0; font: 600 1.4rem/1.15 Georgia, serif; color: #193f3b;
+}
+.winter-book h3 { font-size: clamp(1.32rem, 4vw, 1.85rem); text-wrap: balance; }
+.winter-book .winter-guide { margin: 0; max-width: 54ch; color: #34493f; }
+.winter-book .winter-guide, .winter-book .book-actions { grid-column: 1 / -1; }
+.winter-book .book-actions a:not(.book-open) { background: #fffefa; }
+.volumes-heading + p { margin-top: 5px; }
+@media (min-width: 560px) {
+  .winter-book img { grid-row: span 3; }
+  .winter-book .winter-guide, .winter-book .book-actions { grid-column: 2; }
+}
 .book-list, .character-grid, .parent-guide { display: grid; gap: 10px; }
 .volume-age-field { display: grid; gap: 6px; max-width: 25rem; margin: 16px 0 12px; }
 .volume-age-field label { color: #245346; font-weight: 750; }
