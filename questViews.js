@@ -4,8 +4,10 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   const state = window.groveState;
   const { groups, guides, byId, villageText } = window.groveCatalog;
   const { maps } = window.groveTrails;
-  const discovery = window.createDiscoveryViews({ screen, element, link, action, row, heading,
-    pageLinks, path, route, contextLine, context, updateSaveNotice });
+  const helpers = { screen, element, link, action, row, symbol, heading,
+    pageLinks, path, route, contextLine, context, activityFor, updateSaveNotice };
+  const discovery = window.createDiscoveryViews(helpers);
+  const projects = window.createProjectViews(helpers);
 
   function route(view, map, skill) {
     return '#quests/' + view + '/' + map.id + (skill ? '/' + skill.id : '');
@@ -78,7 +80,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const choices = element('div', 'q-choices');
     for (const [title, hint, href, glyph] of [
       ['World Adventures', 'Explore River Valley and its two maps.', route('world', map), '⌖'],
-      ['Special Skill Quests', 'Discover wildlife, listen, experiment or make a wish charm.', route('skills', map), '✦'],
+      ['Special Skill Quests', 'Discover wildlife, build with LEGO or try a holiday craft.', route('skills', map), '✦'],
       ['Quick activities', 'Pick one of 15 activities or invent your own.', '#grove/activities', '☀']
     ]) {
       const entry = link('', href, 'q-choice');
@@ -86,6 +88,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       choices.append(entry);
     }
     screen.append(top, card, choices);
+    projects.paused(saved, progress);
     const shortcuts = row(link('Prepare to play', '#grove/prep', 'gv-link'));
     if (!saved.activeRun && resume(saved)) shortcuts.prepend(link('Resume free play', resume(saved)));
     screen.append(shortcuts);
@@ -119,6 +122,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     info.append(...discovery.links(map, 'world'));
     region.append(landscape, info);
     screen.append(region, element('p', 'q-footnote', 'A play map of River Valley. The village layout is a first sketch.'));
+    screen.append(...projects.links(map, 'world', [], skill));
   }
 
   function groupFor(id) {
@@ -160,7 +164,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
         }
         panel.append(options);
       }
-      panel.append(...discovery.links(map, 'map', selected));
+      panel.append(...discovery.links(map, 'map', selected), ...projects.links(map, 'map', [selected]));
       const guide = guides.find(item => selected.ids.includes(item.activityId));
       if (guide) panel.append(link('Special Skill Quest · ' + guide.title, route('skills', map, selected), 'gv-link'));
       area.append(panel);
@@ -181,7 +185,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       screen.append(element('p', 'q-context', 'This map is a preview. You can play these activities on your current map.'),
         link('Play on ' + maps[saved.activeRun.mapId].name, route('skills', maps[saved.activeRun.mapId], skill)));
     } else screen.append(contextLine(progress));
-    screen.append(...discovery.links(map, 'skills'));
+    screen.append(...discovery.links(map, 'skills'), ...projects.links(map, 'skills', [], skill));
     const list = element('div', 'q-guides');
     const first = guide => skill?.ids.includes(guide.activityId) ? 0 : 1;
     for (const guide of [...guides].sort((a, b) => first(a) - first(b))) {
@@ -226,7 +230,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const skill = groups.find(item => item.id === skillId);
     if (hash === 'quests') return hub(saved, context(saved));
     if (hash === 'quests/idea') return idea(context(saved));
-    if (discovery.render(hash, saved)) return;
+    if (discovery.render(hash, saved) || projects.render(hash, saved)) return;
     if (extra === undefined && (mapId === undefined || Object.hasOwn(maps, mapId)) &&
         (skillId === undefined || skill)) {
       const progress = context(saved, mapId);
@@ -239,5 +243,5 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     screen.append(heading('We can’t find this trail', 'Quests'), row(continueLink(saved), link('Back to Quests', '#quests')));
   }
 
-  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery };
+  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects };
 };

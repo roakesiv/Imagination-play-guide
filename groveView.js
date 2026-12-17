@@ -266,12 +266,12 @@
       local.append(activityOption(views.activityFor(trails, activityId), activity => choose(id, activity, 'map', trails), progress));
     }
     panel.append(local);
-    for (const group of window.groveCatalog.groups) {
-      if (trails.skillPlaces[group.id] === place.id) {
-        panel.append(link(group.title, views.route('map', trails, group), 'gv-link q-stop-skill'));
-        panel.append(...views.discovery.links(trails, 'stop', group));
-      }
+    const skills = window.groveCatalog.groups.filter(group => trails.skillPlaces[group.id] === place.id);
+    for (const group of skills) {
+      panel.append(link(group.title, views.route('map', trails, group), 'gv-link q-stop-skill'));
+      panel.append(...views.discovery.links(trails, 'stop', group));
     }
+    if (skills.length) panel.append(...views.projects.links(trails, 'stop', skills));
     panel.append(element('h3', 'gv-trail-heading', 'Trails from here'));
     const exits = element('div', 'gv-exits');
     for (const neighbor of trails.neighbors(place.id, progress.landmarks)) {
@@ -570,7 +570,8 @@
     const earned = state.reward(saved, visit.id, attempt.id);
     const village = earned.first ? 'Look what appeared in River Village! What should we try next?' :
       'Another village adventure! What was your favorite part?';
-    const message = attempt.levelId ? 'Thanks for taking time to notice the world with me. What shall we look for next time?' :
+    const message = attempt.project ? 'You finished ' + attempt.project.title + '! What was your favorite part?' :
+      attempt.levelId ? 'Thanks for taking time to notice the world with me. What shall we look for next time?' :
       map !== grove ? village : earned.first ? activity.firstReward : activity.repeatReward;
     screen.append(heading('+1 magic gem', map.byId[map.placeForActivity(activity.id)].name), dialogue(message));
     const summary = element('div', 'gv-reward-summary');
@@ -578,6 +579,7 @@
     const foundCrossing = map === grove && earned.first && activity.id === 'pine-cone';
     if (foundCrossing) summary.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing is open. Follow the lights from the Wish Tree to the Wand Garden.'));
     screen.append(summary);
+    if (attempt.project) views.projects.reward(saved, visit, attempt, progress);
     if (visit.runId === null) screen.append(element('p', 'q-context', 'Free play · One gem added to the family total.'));
     if (!visit.closed && quest.runId) screen.append(questPanel(visit.id, quest));
     if (attempt.levelId) views.discovery.reward(visit, attempt, progress);
@@ -593,7 +595,7 @@
         }));
       }
       const skill = window.groveCatalog.groups.find(group => group.id === attempt.skillId);
-      if (skill && attempt.origin !== 'map') controls.prepend(link('Back to ' + skill.title, views.route('map', map, skill)));
+      if (skill && (attempt.project?.origin || attempt.origin) !== 'map') controls.prepend(link('Back to ' + skill.title, views.route('map', map, skill)));
       screen.append(controls, views.navigation(saved, map, 'map', skill));
     }
     const mapPanel = element('div', 'gv-reward-map');
@@ -631,8 +633,8 @@
     const groups = new Map();
     for (const item of report.completions) {
       const title = item.activityId === 'custom' && item.name ? item.name : views.activityFor(map, item.activityId).title;
-      const label = item.levelId ? views.discovery.reportLabel(item, title) : title;
-      const key = JSON.stringify([item.activityId, label]);
+      const label = item.project?.title || (item.levelId ? views.discovery.reportLabel(item, title) : title);
+      const key = JSON.stringify([item.activityId, item.project?.levelId, item.project?.projectId, label]);
       const group = groups.get(key) || { label, icon: byId[item.activityId].icon, count: 0 };
       group.count++;
       groups.set(key, group);
@@ -677,10 +679,12 @@
     else if (id === 'prep') preparation(saved, !saved.activeRun && Object.hasOwn(maps, step) ? maps[step] : progress.map);
     else if (!visit || !step) mapScreen(saved, progress, saved.activeRun ? saved.activeVisitId : null, true);
     else {
-      const attempt = visit.attempts.find(item => item.id === attemptId);
+      const attempt = state.allAttempts(visit).find(item => item.id === attemptId);
+      const draft = saved.projects?.find(item => item.id === attemptId && item.visitId === visit.id);
       let current = step;
-      if ((step === 'activity' || step === 'reward') && attempt?.completed) current = 'reward';
+      if (['activity', 'reward', 'project'].includes(step) && attempt?.completed) current = 'reward';
       else if (visit.closed) current = step === 'close' ? 'close' : 'report';
+      else if (step === 'project' && !draft) current = 'map';
       else if (step === 'close' || step === 'report') current = 'map';
       else if ((step === 'activity' || step === 'reward') && !attempt) current = 'all';
       else if (step === 'reward') current = 'activity';
@@ -694,6 +698,7 @@
         case 'start': startCard(id, progress.map); break;
         case 'three': pickThree(saved, id, progress); break;
         case 'all': allActivities(id, progress); break;
+        case 'project': views.projects.session(visit, draft, progress); break;
         case 'activity':
           if (attempt.levelId) views.discovery.session(visit, attempt, progress);
           else activityCard(id, attempt, ['map','three'].includes(source) ? source : 'all', progress);
@@ -704,7 +709,7 @@
         default: mapScreen(saved, progress, id);
       }
       if (!visit.closed) {
-        if (current !== 'reward' && !(current === 'activity' && attempt.levelId)) visitFooter(id);
+        if (current !== 'reward' && current !== 'project' && !(current === 'activity' && attempt.levelId)) visitFooter(id);
         if (remember) state.setResume(id, location.hash).then(updateSaveNotice);
       }
     }

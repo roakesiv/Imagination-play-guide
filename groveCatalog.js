@@ -294,6 +294,181 @@
     ]
   }];
 
+  // Different doors can share a collection. A project's action determines task credit.
+  function collection(id, title, icon, hint, skillIds, projects) {
+    return { id, title, icon, hint, view: 'project', version: 1, mapIds: ['amor-grove', 'river-village'], skillIds, projects };
+  }
+  const step = (id, text) => ({ id, text });
+  const bricks = {
+    activityId: 'build',
+    adult: 'Choose bricks that match the age on the box. Keep small pieces away from children under three.',
+  };
+  const windowArt = {
+    activityId: 'art', time: '10–15 min',
+    supplies: 'Tissue paper, two squares of clear sticky film and removable tape.',
+    adult: 'Cut and peel the film, help seal the edges and put the picture on a reachable window.',
+  };
+  const beginArt = step('peel', 'Lay one square sticky side up. Tear a few tissue scraps and leave a clear border all around.');
+  const sealArt = step('seal', 'Smooth the second square over your picture, sticky side down. Tape it to a window and look at the colors.');
+
+  levels.push(
+    collection('lego-workshop', 'LEGO Workshop', '🧱', 'Build an owl, a caravan, a shelter or a bridge.', ['make-magic'], [
+      {
+        ...bricks, id: 'listening-creek-owl', title: 'Listening Creek Owl', icon: '🦉', time: '10–15 min', diagrams: [0, 1, 2, 3, 4],
+        invitation: 'Who’s listening by the creek? Build a lookout who can guess a sound with eyes closed.',
+        supplies: 'A handful of bricks and a flat base. Use two matching pieces for eyes or draw a face with paper and pencil.',
+        sheet: sheet('Listening Creek Owl', 'Grove Brick Adventures · Vol. 1 · Free build · 1 page', 'listening-creek-owl'),
+        steps: [
+          step('feet', 'Set two feet wide apart on the base. Connect them with one brick across the top.'),
+          step('belly', 'Stack a broad belly over the feet. Overlap the joins and leave a ledge on each side.'),
+          step('wings', 'Build a wing on each ledge, level with the belly. Try a pattern for the feathers.'),
+          step('face', 'Bridge the wings with a wide brick. Make two matching eyes and a beak, or fold a paper face over the front.'),
+          step('listen', 'Perch Owl by a pretend creek. One player makes a secret sound. Can the other guess it?')
+        ],
+        outcome: 'Owl settles by the creek and listens for your secret sound.',
+        repeat: 'Another hoot echoes along the creek. What sound will Owl try next?'
+      },
+      {
+        ...bricks, id: 'traveling-caravan', title: 'The Witch’s Traveling Caravan', icon: '🛞', time: '30–45 min', diagrams: [5, 6, 7, 8, 9, 10],
+        invitation: 'Pickles the cat witch has drawn a hundred maps. Can you build a traveling home for the next journey?',
+        supplies: 'Bricks, wide plates, four wheels or round bricks, a pretend ruby, paper and a pencil.',
+        adult: bricks.adult + ' Help fit the wheels and lift off the roof.',
+        sheet: sheet('The Witch’s Traveling Caravan', 'Grove Brick Adventures · Vol. 4 · Free build · 1 page', 'traveling-caravan'),
+        steps: [
+          step('wagon', 'Build a long, flat wagon. Fit a pair of wheels near each end or use four round bricks as pretend wheels.'),
+          step('walls', 'Build short walls along the sides and back. Stagger the joins. Leave room for a doorway and a little porch.'),
+          step('shelf', 'Stack a narrow shelf inside. Add bright potion bottles and a round cauldron. What makes it bubble?'),
+          step('ruby', 'Hide a pretend ruby between two low supports. Rest a flat bed on top. Can Pickles lift it to find the ruby?'),
+          step('roof', 'Build a striped roof on a wide plate. Rest it across the walls so you can lift it off to play.'),
+          step('map', 'Add flowers to the porch. Take a test trip, then draw Pickles’s 101st map. Where did the wagon stop?')
+        ],
+        outcome: 'Map 101 is ready! Pickles tucks it beneath the striped roof.',
+        repeat: 'The caravan takes a new road. Pickles marks your next stop with a ruby star.'
+      },
+      {
+        ...bricks, id: 'mouse-shelter', title: 'A shelter for Mouse', icon: '🐭', time: '5–10 min', diagrams: [11, 12, 13, 14],
+        invitation: 'Rain is pattering on the leaves. Can Mouse squeeze into a dry little home?',
+        supplies: 'Bricks, a wide plate or long bricks, a flat surface, paper and a pencil.',
+        sheet: sheet('A shelter for Mouse', 'Grove building card · 1 page', 'mouse-shelter'),
+        steps: [
+          step('mouse', 'Fold the paper into a tiny tent. Draw a nose for Mouse and stand it up with space all around.'),
+          step('walls', 'Build two side walls and a back wall around Mouse. Keep the front open.'),
+          step('roof', 'Add a row across the joins, leaving the doorway clear. Bridge the walls with a wide plate or long bricks.'),
+          step('test', 'Slide Mouse inside. Widen the doorway or lift the roof if needed. How does Mouse stay dry?')
+        ],
+        outcome: 'Mouse curls up under your roof, warm and dry.',
+        repeat: 'Mouse has a new hiding place. Who might visit when the rain stops?'
+      },
+      {
+        ...bricks, id: 'moat-bridge', title: 'The dragon’s moat bridge', icon: '🐉', time: '20–30 min', diagrams: [15, 16, 17, 18, 19],
+        invitation: 'A friendly dragon is expecting a guest. Can you make a path over the moat?',
+        supplies: 'Bricks, long plates, a strip of blue paper, a paper scrap and a pencil.',
+        sheet: sheet('The dragon’s moat bridge', 'Grove building card · 1 page', 'moat-bridge'),
+        steps: [
+          step('moat', 'Lay out a paper moat. Make it narrow enough for a plate to reach past both edges.'),
+          step('banks', 'Build a sturdy bank on each side. Check that the tops are the same height.'),
+          step('span', 'Rest the long plates securely on both banks. Add a support in the middle if they dip.'),
+          step('rails', 'Lock the joins with another layer. Build low rails and leave a clear path between them.'),
+          step('cross', 'Fold a paper tent and draw a traveler. Walk it across. Fix any wobble, then invent a greeting for the dragon.')
+        ],
+        outcome: 'The first guest crosses your bridge. The dragon bows.',
+        repeat: 'More footsteps on the bridge! Who remembered the dragon’s greeting?'
+      }
+    ]),
+    collection('suncatchers', 'Suncatchers', '☀️', 'Turn torn tissue into a window picture.', ['make-magic'], [
+      {
+        ...windowArt, id: 'winter-sun', title: 'Winter sun', icon: '🌞',
+        invitation: 'Can you tuck a patch of morning light into the window?',
+        steps: [beginArt, step('sun', 'Make a yellow circle in the middle. Add orange strips like rays, leaving little gaps for the light.'),
+          step('mix', 'Overlap one ray with red tissue. Which color do you see where they meet?'), sealArt],
+        outcome: 'A small sun shines through your window, even on a cloudy day.',
+        repeat: 'The winter sun has a new set of rays. Which one glows brightest?'
+      },
+      {
+        ...windowArt, id: 'rain-drop', title: 'A drop of rain', icon: '💧',
+        invitation: 'The hills are waiting for rain. How many blues fit into one drop?',
+        steps: [beginArt, step('drop', 'Make a wide blue curve at the bottom. Bring the sides together in a point at the top.'),
+          step('shine', 'Fill the middle with blue and purple scraps. Leave a tiny clear patch for a sparkle.'), sealArt],
+        outcome: 'Your bright drop brings the first rain to the paper hills.',
+        repeat: 'Another drop joins the shower. Tap a raindrop rhythm together.'
+      },
+      {
+        ...windowArt, id: 'green-hills', title: 'Hills after rain', icon: '⛰️',
+        invitation: 'A green hill is peeking over another. Which one is farther away?',
+        steps: [beginArt, step('hills', 'Tear a tall green hill and a low one. Layer the low hill over the foot of the tall one.'),
+          step('trail', 'Lay a winding trail of pale scraps up the hill. Choose a color for the sky.'), sealArt],
+        outcome: 'Your green hills have a trail all the way to the sky.',
+        repeat: 'A second path winds through the hills. Where do the trails meet?'
+      }
+    ]),
+    collection('holiday-crafts', 'Holiday Crafts', '🏮', 'Make a paper lantern or link a chain of wishes.', ['make-magic', 'holiday'], [
+      {
+        id: 'paper-lantern', title: 'Paper lantern', icon: '🏮', activityId: 'art', time: '10–15 min',
+        invitation: 'A little paper lantern can welcome a friend home. What will you draw on yours?',
+        supplies: 'A rectangle of paper, crayons and tape.',
+        adult: 'Help with the folds and tape. Keep the lantern empty and unlit.',
+        steps: [
+          step('fold', 'Fold the paper in half, short sides together. Fold it in half again the same way, then open it flat.'),
+          step('decorate', 'Draw a glowing window in each of the four panels. Who is waving from inside?'),
+          step('stand', 'Bend along the creases and tape the two short edges together. Stand the square lantern on the table.'),
+          step('welcome', 'Turn a window toward a friend and say your welcome. Imagine the light shining out.')
+        ],
+        outcome: 'Your lantern lights a pretend path home. A friend waves from the window.',
+        repeat: 'Another window glows along the path. Who will you welcome this time?'
+      },
+      {
+        id: 'wish-chain', title: 'Wish chain', icon: '🔗', activityId: 'art', time: '5–10 min',
+        invitation: 'What if we could hold three family wishes in one hand?',
+        supplies: 'Three paper strips, crayons and tape.',
+        adult: 'Prepare the strips and help close each loop. Keep the chain on the table.',
+        steps: [
+          step('draw', 'Draw one wish on each strip. A color or a tiny mark works too.'),
+          step('loop', 'Curl the first strip into a loop, picture facing out. Overlap and tape the ends.'),
+          step('link', 'Slip the next strip through the loop before taping it closed. Repeat with the last strip.'),
+          step('share', 'Lay out the chain. Point to a wish to share or keep it a mystery.')
+        ],
+        outcome: 'Three wishes sit side by side, held together by your paper loops.',
+        repeat: 'A new wish joins the chain. Which color will you choose next?'
+      }
+    ]),
+    collection('family-traditions', 'Family Traditions', '✨', 'Share a song, a thank-you or a wish for the year.', ['holiday'], [
+      {
+        id: 'winter-song', title: 'A song for the lights', icon: '🎶', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'Choose a song your family enjoys or invent a tune for the first lights of the evening.',
+        supplies: 'Your voices or hands and a light you can see or imagine.',
+        adult: 'Offer to hum first. Listening or tapping along counts too.',
+        steps: [step('light', 'Pick a light together. What sound might that light make?'),
+          step('echo', 'Hum or tap a little tune. Take turns echoing it.'),
+          step('keep', 'Choose a moment when you might try your light song again.')],
+        outcome: 'Your family has a little tune for the evening lights.',
+        repeat: 'The lights have a new verse. Who heard the quietest note?'
+      },
+      {
+        id: 'thank-you-tree', title: 'The thank-you tree', icon: '🌳', activityId: 'celebrate', time: '5–10 min',
+        invitation: 'Grow a family tree of tiny thank-yous, one leaf at a time.',
+        supplies: 'Paper and crayons, or draw the tree in the air.',
+        adult: 'Start with a small kindness you remember. Anyone can pass or point.',
+        sheet: keepsake,
+        steps: [step('tree', 'Draw a trunk and give each player a branch.'),
+          step('leaves', 'For each kindness you remember, add a leaf. Tell its story if you like.'),
+          step('repeat', 'Choose a time to add a leaf together again. A rainy afternoon could work.')],
+        outcome: 'A new leaf grows for each kindness you remembered together.',
+        repeat: 'The thank-you tree grows another branch of family stories.'
+      },
+      {
+        id: 'new-year-wish', title: 'A wish for the year', icon: '🌠', activityId: 'celebrate', time: '3–5 min',
+        invitation: 'Imagine opening a door to a new year. What would you love to do together?',
+        supplies: 'An imaginary door and a moment together.',
+        adult: 'Invite a wish of any size. Make room for quiet wishes too.',
+        steps: [step('knock', 'Knock three times in the air. Pretend to turn a big key.'),
+          step('wish', 'Step or reach through your doorway. Say, point to or imagine one family wish.'),
+          step('first', 'Choose one small thing you can do together to start the year.')],
+        outcome: 'A family wish travels through the doorway with you.',
+        repeat: 'Your door swings open again. What might be waiting on the other side?'
+      }
+    ])
+  );
+
   const byId = Object.fromEntries(activities.map(activity => [activity.id, activity]));
   window.groveCatalog = { originalQuests, quests, groups, guides, levels, villageText, activities, byId, starter, keepsake, winterRecord };
 })();

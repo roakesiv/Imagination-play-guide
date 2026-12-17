@@ -93,6 +93,22 @@
       new Set(cards.map(item => item.cardId)).size === cards.length;
   }
 
+  // A project may outlive its original guide, visit, map and adventure.
+  // Validate the shape here and match the live guide only when editing.
+  function validProject(project) {
+    return nonempty(project?.id) && nonempty(project.visitId) && nonempty(project.levelId) &&
+      positive(project.levelVersion) && nonempty(project.projectId) && knownMap(project.mapId) &&
+      (project.runId === null || nonempty(project.runId)) && nonempty(project.skillId) &&
+      levelOrigin(project.origin) && Array.isArray(project.checked) && project.checked.every(nonempty) &&
+      new Set(project.checked).size === project.checked.length;
+  }
+
+  // Older tabs count every completed visit.attempts entry toward the quest.
+  // Keep late family-only completions separate so those tabs cannot advance it.
+  function allAttempts(visit) {
+    return visit.familyAttempts ? visit.attempts.concat(visit.familyAttempts) : visit.attempts;
+  }
+
   function validSave(saved) {
     if (![2, 3].includes(saved.version) || !Array.isArray(saved.readyIds) || !saved.readyIds.every(activity) ||
         !Array.isArray(saved.visits)) return false;
@@ -138,7 +154,9 @@
             (visit.runId !== undefined && visit.runId !== run?.id)) return false;
       }
       visits.add(visit.id);
-      for (const attempt of visit.attempts) {
+      if (visit.familyAttempts !== undefined && (!Array.isArray(visit.familyAttempts) ||
+          index < freeVisits || !visit.familyAttempts.every(item => item?.project?.credit === 'family'))) return false;
+      for (const attempt of allAttempts(visit)) {
         if (!nonempty(attempt?.id) || attempts.has(attempt.id) || !activity(attempt.activityId) ||
             !nonempty(attempt.landmarkId) || typeof attempt.completed !== 'boolean' ||
             (attempt.skillId !== undefined && !nonempty(attempt.skillId)) ||
@@ -146,7 +164,26 @@
             !validLevelAttempt(attempt) ||
             (attempt.name != null && typeof attempt.name !== 'string') ||
             (attempt.order != null && !positive(attempt.order))) return false;
+        if (attempt.project !== undefined) {
+          const project = attempt.project;
+          const family = index < freeVisits || visit.familyAttempts?.includes(attempt);
+          if (!validProject(project) || !nonempty(project.title) || !attempt.completed || !positive(attempt.order) ||
+              project.id !== attempt.id || project.visitId !== visit.id || project.skillId !== attempt.skillId ||
+              project.credit !== (family ? 'family' : 'quest') || typeof attempt.goalCredit !== 'boolean' ||
+              (family && attempt.goalCredit) || attempt.levelId !== undefined || attempt.guided) return false;
+        }
         attempts.add(attempt.id);
+      }
+    }
+    if (saved.projects !== undefined) {
+      if (!Array.isArray(saved.projects)) return false;
+      const drafts = new Set();
+      for (const project of saved.projects) {
+        if (!validProject(project) || !visits.has(project.visitId) || attempts.has(project.id)) return false;
+        const key = JSON.stringify([project.levelId, project.projectId]);
+        if (drafts.has(key)) return false;
+        drafts.add(key);
+        attempts.add(project.id);
       }
     }
     if (saved.activeVisitId != null && !visits.has(saved.activeVisitId)) return false;
@@ -186,7 +223,7 @@
       const original = lastSnapshot;
       const result = edit(state);
       const snapshot = JSON.stringify(state);
-      if (snapshot === lastSnapshot && legacyRaw === null) return result;
+      if (snapshot === lastSnapshot && (legacyRaw === null || result === false || result === null)) return result;
       if (!validSave(state)) throw new Error('Invalid grove update');
       lastSnapshot = snapshot;
       if (persistent) {
@@ -349,7 +386,8 @@
   function startLevel(target, levelId, challengeId, origin, expectedRunId) {
     return change(state => {
       if ((state.activeRun?.id ?? null) !== expectedRunId || !levelOrigin(origin)) return null;
-      const level = catalog.levels.find(item => item.id === levelId && item.mapIds.includes(target));
+      const level = catalog.levels.find(item => item.view === 'discovery' &&
+        item.id === levelId && item.mapIds.includes(target));
       const challenge = level?.challenges.find(item => item.id === challengeId);
       if (!challenge || !activity(challenge.activityId) || !level.actions.includes(challenge.activityId)) return null;
       const visit = openVisit(state, target, true);
@@ -363,7 +401,8 @@
   }
 
   function levelFor(visit, attempt) {
-    return catalog.levels.find(item => item.id === attempt.levelId && item.version === attempt.levelVersion &&
+    return catalog.levels.find(item => item.view === 'discovery' &&
+      item.id === attempt.levelId && item.version === attempt.levelVersion &&
       item.skillId === attempt.skillId && item.mapIds.includes(visitMap(visit)));
   }
 
@@ -400,6 +439,108 @@
     });
   }
 
+  function projectStatus(saved, levelId, projectId) {
+    const matches = project => project && project.levelId === levelId && project.projectId === projectId;
+    const draft = saved.projects?.find(matches) ?? null;
+    let first = null;
+    let latest = null;
+    let count = 0;
+    for (const visit of saved.visits) {
+      for (const attempt of allAttempts(visit)) {
+        if (!attempt.completed || !matches(attempt.project)) continue;
+        count++;
+        if (!first || (first.visitId === visit.id && first.attempt.order > attempt.order)) {
+          first = { visitId: visit.id, attempt };
+        }
+        if (latest?.visitId !== visit.id || latest.attempt.order < attempt.order) {
+          latest = { visitId: visit.id, attempt };
+        }
+      }
+    }
+    return { draft, latest, count, firstId: first?.attempt.id ?? null };
+  }
+
+  function projectLevel(target, levelId, skillId) {
+    return catalog.levels.find(level => level.view === 'project' && level.id === levelId &&
+      level.mapIds.includes(target) && level.skillIds.includes(skillId));
+  }
+
+  function projectFor(visit, draft) {
+    if (!visit || draft?.visitId !== visit.id) return null;
+    const level = projectLevel(visitMap(visit), draft.levelId, draft.skillId);
+    if (level?.version !== draft.levelVersion) return null;
+    return level.projects.find(item => item.id === draft.projectId && activity(item.activityId));
+  }
+
+  function startProject(target, levelId, projectId, skillId, origin, expectedRunId, previousId = null) {
+    return change(state => {
+      if ((state.activeRun?.id ?? null) !== expectedRunId || !levelOrigin(origin)) return null;
+      const level = projectLevel(target, levelId, skillId);
+      const project = level?.projects.find(item => item.id === projectId);
+      if (!project || !activity(project.activityId)) return null;
+      const { draft, latest } = projectStatus(state, levelId, projectId);
+      // A new copy after completion requires an explicit replay of that result.
+      // Concurrent replays of the same result share the newly opened project.
+      if ((!draft || previousId !== null) && previousId !== (latest?.attempt.id ?? null)) return null;
+      if (draft && (draft.levelVersion !== level.version || !level.skillIds.includes(draft.skillId))) return null;
+      const visit = openVisit(state, target, true);
+      if (!visit) return null;
+      const current = draft ?? {
+        id: newId(), levelId, levelVersion: level.version, projectId, runId: expectedRunId,
+        mapId: target, skillId, origin, checked: []
+      };
+      if (!draft) (state.projects ??= []).push(current);
+      current.visitId = visit.id;
+      const destination = maps[target].placeForActivity(project.activityId);
+      if (destination) move(state, destination);
+      visit.resume = '#grove/' + visit.id + '/project/' + current.id;
+      return { visitId: visit.id, attemptId: current.id };
+    });
+  }
+
+  function setProjectStep(visitId, attemptId, stepId, checked) {
+    return change(state => {
+      const visit = activeVisit(state, visitId);
+      const draft = state.projects?.find(item => item.id === attemptId);
+      const project = projectFor(visit, draft);
+      if (typeof checked !== 'boolean' || !project?.steps.some(step => step.id === stepId)) return false;
+      const index = draft.checked.indexOf(stepId);
+      if (checked && index < 0) draft.checked.push(stepId);
+      if (!checked && index >= 0) draft.checked.splice(index, 1);
+      return true;
+    });
+  }
+
+  function finishProject(visitId, attemptId, expectedRunId, credit) {
+    return change(state => {
+      const visit = activeVisit(state, visitId);
+      const runId = state.activeRun?.id ?? null;
+      if (!visit || runId !== expectedRunId) return false;
+      const draft = state.projects?.find(item => item.id === attemptId);
+      const finished = !draft && allAttempts(visit).find(item => item.id === attemptId)?.project;
+      if (!draft && !finished) return false;
+      // Only a project crossing into a different adventure needs a choice.
+      const normal = runId === null ? 'family' : 'quest';
+      if (runId && (draft || finished).runId !== runId) {
+        if (credit !== 'family' && credit !== 'quest') return false;
+      } else if (credit !== undefined && credit !== normal) return false;
+      const assignment = credit ?? normal;
+      if (finished) return finished.credit === assignment;
+      const project = projectFor(visit, draft);
+      if (!project) return false;
+      const { activityId, title } = project;
+      const attempt = {
+        id: draft.id, activityId, landmarkId: catalog.byId[activityId].landmark.id,
+        skillId: draft.skillId, project: { ...draft, title, credit: assignment },
+        goalCredit: assignment === 'quest' && quest(state).remaining.includes(activityId)
+      };
+      if (runId && assignment === 'family') (visit.familyAttempts ??= []).push(attempt);
+      else visit.attempts.push(attempt);
+      state.projects.splice(state.projects.indexOf(draft), 1);
+      return completeAttempt(state, visit, attempt);
+    });
+  }
+
   function nameAttempt(visitId, attemptId, name) {
     return change(state => {
       const visit = activeVisit(state, visitId);
@@ -425,16 +566,20 @@
         attempt.landmarkId = catalog.byId[activityId].landmark.id;
         attempt.goalCredit = !!state.activeRun && quest(state).remaining.includes(activityId);
       }
-      const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
-      if (destination) move(state, destination);
-      if (typeof name === 'string') attempt.name = name;
-      attempt.name = (attempt.name ?? '').trim();
-      // An earlier preview may be completed after a later one via browser history.
-      attempt.order = 1 + visit.attempts.filter(item => item.completed).length;
-      attempt.completed = true;
-      visit.resume = '#grove/' + visit.id + '/reward/' + attempt.id;
-      return true;
+      return completeAttempt(state, visit, attempt, name);
     });
+  }
+
+  function completeAttempt(state, visit, attempt, name) {
+    const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
+    if (destination) move(state, destination);
+    if (typeof name === 'string') attempt.name = name;
+    attempt.name = (attempt.name ?? '').trim();
+    // An earlier preview may be completed after a later one via browser history.
+    attempt.order = 1 + allAttempts(visit).filter(item => item.completed).length;
+    attempt.completed = true;
+    visit.resume = '#grove/' + visit.id + '/reward/' + attempt.id;
+    return true;
   }
 
   function finish(visitId) {
@@ -446,16 +591,24 @@
     });
   }
 
-  function progress(state, onCompletion, target = mapId(state)) {
+  function progress(state, onCompletion, target = mapId(state), includeFamily = true) {
     let total = 0;
     const counts = Object.create(null);
     const landmarks = new Set();
     for (const visit of state.visits) {
       const completed = visit.attempts.filter(item => item.completed);
+      // Older tabs number ordinary completions without counting family-only
+      // entries. Those entries always know their position in the full report.
+      completed.sort((a, b) => a.order - b.order);
+      if (includeFamily && visit.familyAttempts) {
+        for (const item of visit.familyAttempts) {
+          if (item.completed) completed.splice(item.order - 1, 0, item);
+        }
+      }
       total += completed.length;
       // One family total, with discovery order and scenery local to the map.
       if (visitMap(visit) !== target) continue;
-      for (const attempt of completed.sort((a, b) => a.order - b.order)) {
+      for (const attempt of completed) {
         const first = !landmarks.has(attempt.landmarkId);
         landmarks.add(attempt.landmarkId);
         const count = (counts[attempt.activityId] || 0) + 1;
@@ -477,7 +630,7 @@
     const goal = run ? run.goal : story.goal;
     const visits = run ? saved.visits.slice(run.startVisit).filter(visit =>
       visitMap(visit) === target && (visit.runId === undefined || visit.runId === run.id)) : [];
-    const { total, counts, landmarks } = progress({ visits }, undefined, target);
+    const { total, counts, landmarks } = progress({ visits }, undefined, target, false);
     const remaining = story.tasks.filter(id => !counts[id]);
     return {
       story, mapId: target, runId: run?.id ?? null, number: (saved.questHistory?.length ?? 0) + 1,
@@ -548,6 +701,7 @@
     key, backupKey, mapBackupKey, read, migrate, mapId, needsMigration: () => persistent && legacyRaw !== null,
     storageAvailable: () => persistent, setReady, startVisit, setResume,
     startAttempt, startLevel, changeChallenge, observe, nameAttempt, confirm, finish, progress, quest, celebrate,
+    projectStatus, startProject, setProjectStep, finishProject, allAttempts,
     nextQuest, report, reward, suggestions, journey, travel
   };
 })();
