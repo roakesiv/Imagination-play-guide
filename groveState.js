@@ -1,20 +1,148 @@
 (() => {
-  const trails = window.groveTrails;
+  const { maps } = window.groveTrails;
+  const grove = 'amor-grove';
+  const catalog = window.groveCatalog;
+  const { originalQuests } = catalog;
   const key = 'islayQuest.amorGrove.v1';
-  const empty = JSON.stringify({ version: 1, readyIds: [], activeVisitId: null, visits: [] });
+  const backupKey = key + '.beforeQuestRuns';
+  const mapBackupKey = key + '.beforeQuestMaps';
+  const empty = JSON.stringify({ version: 2, readyIds: [], activeVisitId: null, activeRun: null, visits: [] });
   let lastSnapshot = empty;
+  let legacyRaw = null;
   let persistent = true;
   let useLocks = !!window.navigator?.locks;
+
+  function seasonKey(date) {
+    // The season year is the year it began. January belongs to the previous November.
+    const month = date.getMonth();
+    const season = month === 0 || month >= 10 ? 'winter' :
+      month < 4 ? 'spring' : month < 7 ? 'summer' : 'autumn';
+    return season + '-' + (date.getFullYear() - (month === 0 ? 1 : 0));
+  }
+
+  function snapshotRun(definition, startVisit, id, season) {
+    const { title, intro, ending, tasks } = definition;
+    return {
+      id, startVisit, questId: definition.id, questVersion: definition.version,
+      mapId: definition.mapId, seasonKey: season, goal: definition.goal,
+      story: { title, intro, ending, tasks: [...tasks] }
+    };
+  }
+
+  function nextDefinition(destination, previousId) {
+    if (destination !== grove) return catalog.quests.find(story => story.mapId === destination);
+    const id = previousId === 'cozy-clearing' ? 'winter-parade' : 'cozy-clearing';
+    return catalog.quests.find(story => story.id === id) ?? originalQuests.find(story => story.id === id);
+  }
+
+  function legacyRun(saved) {
+    const history = saved.questHistory ?? [];
+    if (!saved.visits.length && !history.length) return null;
+    // A closed visit can still have an unfinished quest. Advancement also
+    // starts the next run before that run has a visit. v1 had no dates.
+    const definition = originalQuests[history.length % 2];
+    const start = history.at(-1)?.endVisit ?? 0;
+    const id = 'legacy-' + saved.visits[0].id + '-' + (history.length + 1);
+    return snapshotRun(definition, start, id, 'winter-2026');
+  }
+
+  const nonempty = value => typeof value === 'string' && value.length > 0;
+  const positive = n => Number.isSafeInteger(n) && n > 0;
+  const activity = id => nonempty(id) && Object.hasOwn(catalog.byId, id);
+  const knownMap = id => nonempty(id) && Object.hasOwn(maps, id);
+  // In older saves every visit belonged to the Grove and only the run
+  // boundary identified which adventure it belonged to.
+  const visitMap = visit => visit?.mapId ?? grove;
+
+  function mapId(saved) {
+    return saved.activeRun?.mapId ?? visitMap(activeVisit(saved, saved.activeVisitId));
+  }
+
+  function validJourney(route, trails) {
+    return route && Object.hasOwn(trails.byId, route.placeId) &&
+      Array.isArray(route.visited) && route.visited.every(id => Object.hasOwn(trails.byId, id)) &&
+      Array.isArray(route.walked) && route.walked.every(id => trails.edges.some(edge => edge.id === id));
+  }
+
+  function validRun(run, start, version) {
+    const story = run?.story;
+    return nonempty(run?.id) && run.startVisit === start && nonempty(run.questId) &&
+      positive(run.questVersion) && knownMap(run.mapId) && (version === 3 || run.mapId === grove) &&
+      nonempty(run.seasonKey) && positive(run.goal) &&
+      nonempty(story?.title) && nonempty(story.intro) && nonempty(story.ending) &&
+      Array.isArray(story.tasks) && story.tasks.length > 0 && story.tasks.every(activity) &&
+      new Set(story.tasks).size === story.tasks.length;
+  }
+
+  function validSave(saved) {
+    if (![2, 3].includes(saved.version) || !Array.isArray(saved.readyIds) || !saved.readyIds.every(activity) ||
+        !Array.isArray(saved.visits)) return false;
+    const history = saved.questHistory ?? [];
+    if (!Array.isArray(history)) return false;
+    if (saved.celebratedQuest != null &&
+        (!positive(saved.celebratedQuest) || saved.celebratedQuest > history.length + 1)) return false;
+    if (saved.journey != null && !validJourney(saved.journey, maps[grove])) return false;
+    if (saved.journeys != null) {
+      if (saved.version !== 3 || typeof saved.journeys !== 'object' || Array.isArray(saved.journeys)) return false;
+      for (const [id, route] of Object.entries(saved.journeys)) {
+        if (id === grove || !knownMap(id) || !validJourney(route, maps[id])) return false;
+      }
+    }
+    // Free visits precede the first quest. The first run begins at its
+    // own visit, so earlier unassigned gems stay in the family total.
+    let start = 0;
+    if (saved.version === 3) {
+      while (saved.visits[start]?.runId === null) start++;
+    }
+    const freeVisits = start;
+    for (const item of history) {
+      if (!nonempty(item?.title) || !positive(item.gems) || !positive(item.endVisit) ||
+          item.endVisit <= start || item.endVisit > saved.visits.length) return false;
+      if (item.run && !validRun(item.run, start, saved.version)) return false;
+      start = item.endVisit;
+    }
+    const visits = new Set();
+    const attempts = new Set();
+    let past = 0;
+    for (const [index, visit] of saved.visits.entries()) {
+      if (!nonempty(visit?.id) || visits.has(visit.id) || !Array.isArray(visit.attempts) ||
+          visit.closed !== (visit.id !== saved.activeVisitId) ||
+          (!visit.closed && ((saved.activeRun && index < start) || index !== saved.visits.length - 1)) ||
+          (visit.resume != null && (!nonempty(visit.resume) || !visit.resume.startsWith('#grove/' + visit.id + '/')))) return false;
+      if (visit.mapId !== undefined && !knownMap(visit.mapId)) return false;
+      if (visit.mapId !== undefined && visit.runId === undefined) return false;
+      if (visit.runId !== undefined && visit.mapId === undefined) return false;
+      if (history[past]?.endVisit === index) past++;
+      if (index >= freeVisits) {
+        const run = past < history.length ? history[past].run : saved.activeRun;
+        if (visitMap(visit) !== (run?.mapId ?? grove) ||
+            (visit.runId !== undefined && visit.runId !== run?.id)) return false;
+      }
+      visits.add(visit.id);
+      for (const attempt of visit.attempts) {
+        if (!nonempty(attempt?.id) || attempts.has(attempt.id) || !activity(attempt.activityId) ||
+            !nonempty(attempt.landmarkId) || typeof attempt.completed !== 'boolean' ||
+            (attempt.skillId !== undefined && !nonempty(attempt.skillId)) ||
+            (attempt.guided !== undefined && typeof attempt.guided !== 'boolean') ||
+            (attempt.name != null && typeof attempt.name !== 'string') ||
+            (attempt.order != null && !positive(attempt.order))) return false;
+        attempts.add(attempt.id);
+      }
+    }
+    if (saved.activeVisitId != null && !visits.has(saved.activeVisitId)) return false;
+    return saved.activeRun === null ? saved.visits.length === freeVisits : validRun(saved.activeRun, start, saved.version);
+  }
 
   function read() {
     if (persistent) {
       try {
         const raw = window.localStorage.getItem(key) ?? empty;
-        const state = JSON.parse(raw);
-        if (state.version !== 1 || !Array.isArray(state.visits) || !Array.isArray(state.readyIds)) {
-          throw new Error('Unrecognized grove save');
-        }
-        lastSnapshot = raw;
+        const saved = JSON.parse(raw);
+        const legacy = saved.version === 1;
+        const state = legacy ? { ...saved, version: 2, activeRun: legacyRun(saved) } : saved;
+        if (!validSave(state)) throw new Error('Unrecognized grove save');
+        legacyRaw = legacy ? raw : null;
+        lastSnapshot = legacy ? JSON.stringify(state) : raw;
         return state;
       } catch {
         // Keep the last readable visit, and preserve any unreadable save on disk.
@@ -24,22 +152,34 @@
     return JSON.parse(lastSnapshot);
   }
 
+  function preserveOriginal(name, raw) {
+    const backup = window.localStorage.getItem(name);
+    if (backup == null) window.localStorage.setItem(name, raw);
+    else if (backup !== raw) throw new Error('Different grove backup already present');
+  }
+
   async function change(edit) {
     function commit() {
       // Re-read inside the lock so another tab's confirmation or visit closure wins.
       const state = read();
+      const version = state.version;
+      const original = lastSnapshot;
       const result = edit(state);
       const snapshot = JSON.stringify(state);
-      if (snapshot === lastSnapshot) return result;
+      if (snapshot === lastSnapshot && legacyRaw === null) return result;
+      if (!validSave(state)) throw new Error('Invalid grove update');
       lastSnapshot = snapshot;
       if (persistent) {
         try {
+          if (legacyRaw !== null) preserveOriginal(backupKey, legacyRaw);
+          else if (version === 2 && state.version === 3 && original !== empty) preserveOriginal(mapBackupKey, original);
           window.localStorage.setItem(key, snapshot);
         } catch {
           // The family can finish this visit in memory when storage is unavailable.
           persistent = false;
         }
       }
+      legacyRaw = null;
       return result;
     }
     if (useLocks && persistent) {
@@ -51,6 +191,12 @@
       }
     }
     return commit();
+  }
+
+  // Plain reads only project the upgrade. Entering the Grove or editing a
+  // visit commits it under the same lock as confirmations and advancement.
+  function migrate() {
+    return change(() => {});
   }
 
   function newId() {
@@ -72,12 +218,23 @@
     });
   }
 
-  function startVisit() {
+  function startVisit(destination, { freePlay = false } = {}) {
     return change(state => {
+      const target = destination ?? mapId(state);
+      if (!knownMap(target) || (state.activeRun && target !== state.activeRun.mapId)) return null;
       const current = activeVisit(state, state.activeVisitId);
-      if (current) return current.id;
+      if (current && visitMap(current) === target && (state.activeRun || freePlay)) return current.id;
+      if (!state.activeRun && !freePlay) {
+        const definition = nextDefinition(target);
+        if (!definition) return null;
+        state.activeRun = snapshotRun(definition, state.visits.length, newId(), seasonKey(new Date()));
+      }
+      // Close an earlier free visit without moving its attempts into this quest.
+      if (current) current.closed = true;
+      if (!state.activeRun || target !== grove) state.version = 3;
       const id = newId();
-      state.visits.push({ id, closed: false, resume: '#grove/' + id + '/welcome', attempts: [] });
+      state.visits.push({ id, mapId: target, runId: state.activeRun?.id ?? null,
+        closed: false, resume: '#grove/' + id + '/welcome', attempts: [] });
       state.activeVisitId = id;
       return id;
     });
@@ -90,14 +247,14 @@
     });
   }
 
-  function journey(saved) {
-    if (saved.journey && Object.hasOwn(trails.byId, saved.journey.placeId) &&
-        Array.isArray(saved.journey.visited) && Array.isArray(saved.journey.walked)) {
-      return { placeId: saved.journey.placeId, visited: [...saved.journey.visited], walked: [...saved.journey.walked] };
-    }
+  function journey(saved, target = mapId(saved)) {
+    if (!knownMap(target)) return null;
+    const trails = maps[target];
+    const route = target === grove ? saved.journey : saved.journeys?.[target];
+    if (route) return { placeId: route.placeId, visited: [...route.visited], walked: [...route.walked] };
 
     // Earlier saves record where the family played, but contain no trail history.
-    let placeId = 'gate';
+    let placeId = trails.start;
     const visited = new Set([placeId]);
     function locate(activityId) {
       const stop = trails.placeForActivity(activityId);
@@ -106,10 +263,10 @@
         visited.add(stop);
       }
     }
-    progress(saved, (_, attempt) => locate(attempt.activityId));
+    progress(saved, (_, attempt) => locate(attempt.activityId), target);
     const active = activeVisit(saved, saved.activeVisitId);
     const resume = active?.resume?.split('/') || [];
-    if (resume[2] === 'activity') {
+    if (visitMap(active) === target && resume[2] === 'activity') {
       const pending = active.attempts.find(attempt => attempt.id === resume[3] && !attempt.completed);
       if (pending) locate(pending.activityId);
     }
@@ -117,17 +274,17 @@
   }
 
   function move(saved, destination, expectedFrom) {
-    const current = journey(saved);
+    const target = mapId(saved);
+    const trails = maps[target];
+    const current = journey(saved, target);
     if (expectedFrom && expectedFrom !== current.placeId) return null;
-    if (destination === current.placeId) {
-      saved.journey = current;
-      return [destination];
-    }
     const route = trails.route(current.placeId, destination, progress(saved).landmarks);
     if (!route.length) return null;
     const walked = new Set(current.walked);
     for (let i = 1; i < route.length; i++) walked.add(trails.edge(route[i - 1], route[i]).id);
-    saved.journey = { placeId: destination, visited: [...new Set([...current.visited, ...route])], walked: [...walked] };
+    const updated = { placeId: destination, visited: [...new Set([...current.visited, ...route])], walked: [...walked] };
+    if (target === grove) saved.journey = updated;
+    else (saved.journeys ??= {})[target] = updated;
     return route;
   }
 
@@ -141,16 +298,21 @@
     });
   }
 
-  function startAttempt(visitId, activityId, landmarkId) {
+  function startAttempt(visitId, activityId, landmarkId, skillId, guided = false) {
     return change(state => {
       const visit = activeVisit(state, visitId);
-      if (!visit) return null;
-      const destination = trails.placeForActivity(activityId);
+      if (!visit || !activity(activityId) || catalog.byId[activityId].landmark.id !== landmarkId) return null;
+      const destination = maps[visitMap(visit)].placeForActivity(activityId);
       if (destination) move(state, destination);
-      const id = newId();
-      visit.attempts.push({ id, activityId, landmarkId, name: '', completed: false });
-      visit.resume = '#grove/' + visit.id + '/activity/' + id;
-      return id;
+      let attempt = guided && visit.attempts.find(item => item.guided && !item.completed && item.activityId === activityId);
+      if (!attempt) {
+        attempt = { id: newId(), activityId, landmarkId, name: '', completed: false };
+        if (skillId) attempt.skillId = skillId;
+        if (guided) attempt.guided = true;
+        visit.attempts.push(attempt);
+      }
+      visit.resume = '#grove/' + visit.id + '/activity/' + attempt.id;
+      return attempt.id;
     });
   }
 
@@ -169,10 +331,10 @@
       if (!attempt) return false;
       if (attempt.completed) return true;
       if (!activeVisit(state, visitId)) return false;
-      const destination = trails.placeForActivity(attempt.activityId);
+      const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
       if (destination) move(state, destination);
       if (typeof name === 'string') attempt.name = name;
-      attempt.name = attempt.name.trim();
+      attempt.name = (attempt.name ?? '').trim();
       // An earlier preview may be completed after a later one via browser history.
       attempt.order = 1 + visit.attempts.filter(item => item.completed).length;
       attempt.completed = true;
@@ -190,59 +352,74 @@
     });
   }
 
-  function progress(state, onCompletion) {
+  function progress(state, onCompletion, target = mapId(state)) {
     let total = 0;
     const counts = Object.create(null);
     const landmarks = new Set();
     for (const visit of state.visits) {
-      const completed = visit.attempts.filter(item => item.completed).sort((a, b) => a.order - b.order);
-      for (const attempt of completed) {
+      const completed = visit.attempts.filter(item => item.completed);
+      total += completed.length;
+      // One family total, with discovery order and scenery local to the map.
+      if (visitMap(visit) !== target) continue;
+      for (const attempt of completed.sort((a, b) => a.order - b.order)) {
         const first = !landmarks.has(attempt.landmarkId);
         landmarks.add(attempt.landmarkId);
         const count = (counts[attempt.activityId] || 0) + 1;
         counts[attempt.activityId] = count;
-        total += 1;
         onCompletion?.(visit.id, attempt, first, count);
       }
     }
     return { total, counts, landmarks: Array.from(landmarks) };
   }
 
-  // Visits are append-only. Older v1 saves start at visit zero without a rewrite.
-  function quest(saved) {
-    const history = saved.questHistory || [];
-    const start = history.at(-1)?.endVisit ?? 0;
-    const stories = window.groveCatalog.quests;
-    const story = stories[history.length % stories.length];
-    const { total, counts, landmarks } = progress({ visits: saved.visits.slice(start) });
+  // Preview the first adventure without opening a quest or writing a visit.
+  // Each task is one fixed qualifying activity ID in both original recipes.
+  function quest(saved, target = mapId(saved)) {
+    if (!knownMap(target)) return null;
+    const active = saved.version === 1 ? legacyRun(saved) : saved.activeRun;
+    const run = active?.mapId === target ? active : null;
+    const story = run ? run.story : nextDefinition(target);
+    if (!story) return null;
+    const goal = run ? run.goal : story.goal;
+    const visits = run ? saved.visits.slice(run.startVisit).filter(visit =>
+      visitMap(visit) === target && (visit.runId === undefined || visit.runId === run.id)) : [];
+    const { total, counts, landmarks } = progress({ visits }, undefined, target);
     const remaining = story.tasks.filter(id => !counts[id]);
-    const goal = 10;
     return {
-      story, number: history.length + 1, gems: total, goal, landmarks, remaining,
+      story, mapId: target, runId: run?.id ?? null, number: (saved.questHistory?.length ?? 0) + 1,
+      gems: total, goal, landmarks, remaining,
       complete: total >= goal && remaining.length === 0
     };
   }
 
-  function celebrate(number) {
+  function canAdvance(current, number, runId) {
+    return current.complete && current.number === number && current.runId === runId;
+  }
+
+  function celebrate(number, runId = read().activeRun?.id) {
     return change(saved => {
       const current = quest(saved);
-      if (number !== current.number || !current.complete || saved.celebratedQuest === number) return false;
+      if (!canAdvance(current, number, runId) || saved.celebratedQuest === number) return false;
       saved.celebratedQuest = number;
       return true;
     });
   }
 
-  function nextQuest(number) {
+  function nextQuest(number, runId = read().activeRun?.id, destination = grove) {
     return change(saved => {
       const current = quest(saved);
-      if (number !== current.number || !current.complete) return false;
+      if (!canAdvance(current, number, runId) || !knownMap(destination)) return false;
+      const definition = nextDefinition(destination, saved.activeRun.questId);
+      if (!definition) return false;
       const visit = activeVisit(saved, saved.activeVisitId);
       if (visit) visit.closed = true;
       saved.activeVisitId = null;
       saved.questHistory ??= [];
       saved.questHistory.push({
-        title: current.story.title, gems: current.gems, endVisit: saved.visits.length
+        title: current.story.title, gems: current.gems, endVisit: saved.visits.length, run: saved.activeRun
       });
+      if (destination !== grove) saved.version = 3;
+      saved.activeRun = snapshotRun(definition, saved.visits.length, newId(), seasonKey(new Date()));
       return true;
     });
   }
@@ -255,7 +432,7 @@
         completions.push(attempt);
         if (first) changes.push(attempt.landmarkId);
       }
-    });
+    }, visitMap(state.visits.find(visit => visit.id === visitId)));
     return { total: completions.length, completions, changes };
   }
 
@@ -263,7 +440,7 @@
     let result = null;
     progress(state, (id, attempt, first, count) => {
       if (id === visitId && attempt.id === attemptId) result = { first, count };
-    });
+    }, visitMap(state.visits.find(visit => visit.id === visitId)));
     return result;
   }
 
@@ -274,7 +451,8 @@
   }
 
   window.groveState = {
-    key, read, storageAvailable: () => persistent, setReady, startVisit, setResume,
+    key, backupKey, mapBackupKey, read, migrate, mapId, needsMigration: () => persistent && legacyRaw !== null,
+    storageAvailable: () => persistent, setReady, startVisit, setResume,
     startAttempt, nameAttempt, confirm, finish, progress, quest, celebrate, nextQuest, report, reward, suggestions, journey, travel
   };
 })();

@@ -166,31 +166,86 @@
 
   // Browse the same activity records without changing their map stops or save IDs.
   const groups = [
-    { title: 'Art & Stories', hint: 'Reading and drawing', ids: ['read', 'art'] },
-    { title: 'Nature', hint: 'Walks and listening', ids: ['winter-walk', 'listen'] },
-    { title: 'Magic', hint: 'Wands and experiments', ids: ['flower-wand', 'water-drop'] },
-    { title: 'Holiday & Traditions', hint: 'Family celebrations', ids: ['celebrate'] },
-    { title: 'Imagination', hint: 'Invent a task or share a discovery', ids: ['custom', 'learn'] },
-    { title: 'Make & Magic', hint: 'LEGO, blocks and crafts', ids: ['build', 'pine-cone'] },
-    { title: 'Help & House', hint: 'Cleaning and kindness', ids: ['clean-up', 'kindness'] },
-    { title: 'Bake & Eat', hint: 'Cooking and tasting', ids: ['bake', 'new-food'] }
+    { id: 'art-stories', title: 'Art & Stories', hint: 'Reading and drawing', ids: ['read', 'art'] },
+    { id: 'nature', title: 'Nature', hint: 'Walks and listening', ids: ['winter-walk', 'listen'] },
+    { id: 'magic', title: 'Magic', hint: 'Wands and experiments', ids: ['flower-wand', 'water-drop'] },
+    { id: 'holiday', title: 'Holiday & Traditions', hint: 'Family celebrations', ids: ['celebrate'] },
+    { id: 'imagination', title: 'Imagination', hint: 'Invent a task or share a discovery', ids: ['custom', 'learn'] },
+    { id: 'make-magic', title: 'Make & Magic', hint: 'LEGO, blocks and crafts', ids: ['build', 'pine-cone'] },
+    { id: 'help-house', title: 'Help & House', hint: 'Cleaning and kindness', ids: ['clean-up', 'kindness'] },
+    { id: 'bake-eat', title: 'Bake & Eat', hint: 'Cooking and tasting', ids: ['bake', 'new-food'] }
   ];
 
-  const quests = [
+  // Guided ways to play existing cards. The linked activity supplies the
+  // materials, printable, qualifying action and single confirmation.
+  const guides = [
     {
+      activityId: 'listen', title: 'Draw a sound map', hint: 'A quiet game by a window',
+      steps: [
+        'Draw a dot for where you are. Sit together until you hear something.',
+        'Point toward the sound. Draw a mark on that side of the dot. Is it near or far?',
+        'Trade places and listen again. Can someone follow your marks to find a sound?'
+      ]
+    },
+    {
+      activityId: 'water-drop', title: 'The mystery of the missing drop', hint: 'Two papers, a spoon and a little water',
+      steps: [
+        'Set the two papers side by side. Which one do you think will hold a round drop?',
+        'Put a single drop on each paper. Watch the edges and describe the shapes you see.',
+        'Gently tilt the tray together. Did either drop move? Draw or tell what happened.'
+      ]
+    },
+    {
+      activityId: 'pine-cone', title: 'A wish in every scale', hint: 'A pine cone charm for your family',
+      steps: [
+        'Pick a family wish and invent a tiny symbol for it. A dot or a stripe works.',
+        'Paint one scale at a time. Each player can add a color, a mark or a wish.',
+        'Choose a place for the dry charm and tell someone what its colors mean.'
+      ]
+    }
+  ];
+
+  // Published v1 saves identify a quest only by past adventures. Keep these
+  // definitions in release order, even when the playable catalog changes.
+  const originalQuests = [
+    {
+      id: 'cozy-clearing', version: 1, mapId: 'amor-grove', goal: 10,
       title: 'A Cozy Clearing',
       intro: 'My little friends need a cozy place to sleep. Can we build them a shelter and tuck them in with a story?',
       ending: 'Listen! The clearing is full of tiny snores. You gave everyone a safe, warm place to dream.',
       tasks: ['kindness', 'read', 'clean-up', 'listen', 'art', 'build']
     },
     {
+      id: 'winter-parade', version: 1, mapId: 'amor-grove', goal: 10,
       title: 'The Winter Parade',
       intro: 'The first frost is here! Will you help me gather winter wonders for a parade through the grove?',
       ending: 'The parade winds past the creek, waving your pictures in the air. What a way to welcome winter!',
       tasks: ['kindness', 'read', 'clean-up', 'winter-walk', 'art', 'learn']
     }
   ];
+  for (const story of originalQuests) {
+    Object.freeze(story.tasks);
+    Object.freeze(story);
+  }
+  Object.freeze(originalQuests);
+  const quests = originalQuests.map(story => ({ ...story, tasks: [...story.tasks] }));
+  quests.push({
+    id: 'river-lanterns', version: 1, mapId: 'river-village', goal: 10,
+    title: 'Lanterns on the River',
+    intro: 'Can we make a trail of light for our friends? Let’s build a little lantern stand and draw a sign to guide them home.',
+    ending: 'One light, then two, then a whole river of stars! Our friends followed your signs all the way home.',
+    tasks: ['kindness', 'read', 'clean-up', 'listen', 'art', 'build']
+  });
+
+  // Same actions and discoveries, with invitations that fit the second map.
+  const villageText = {
+    'pine-cone': { invitation: 'Will you paint a pine cone for the village? Choose a color or a symbol for your family wish.' },
+    'winter-walk': { invitation: 'What sign of winter can you find outside today?' },
+    art: { title: 'Make art for the village', invitation: 'Could you draw a sign that helps a friend find the river?' },
+    build: { invitation: 'Could you build a stand for a tiny pretend lantern? Show me how to make it stand tall.' },
+    custom: { invitation: 'What would you like to do for the village?' }
+  };
 
   const byId = Object.fromEntries(activities.map(activity => [activity.id, activity]));
-  window.groveCatalog = { quests, groups, activities, byId, starter, keepsake, winterRecord };
+  window.groveCatalog = { originalQuests, quests, groups, guides, villageText, activities, byId, starter, keepsake, winterRecord };
 })();

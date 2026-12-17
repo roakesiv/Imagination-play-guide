@@ -1,0 +1,237 @@
+// Connected views share the Grove's router, save and single award path.
+window.createQuestViews = function ({ screen, element, link, action, row, symbol, heading,
+  familyGems, choose, activityOption, mapScreen, pickThree, allActivities }) {
+  const state = window.groveState;
+  const { groups, guides, byId, villageText } = window.groveCatalog;
+  const { maps } = window.groveTrails;
+
+  function route(view, map, skill) {
+    return '#quests/' + view + '/' + map.id + (skill ? '/' + skill.id : '');
+  }
+
+  function context(saved, mapId = state.mapId(saved)) {
+    const progress = state.progress(saved, undefined, mapId);
+    progress.map = maps[mapId];
+    progress.quest = state.quest(saved, mapId);
+    progress.preview = !!saved.activeRun && saved.activeRun.mapId !== mapId;
+    return progress;
+  }
+
+  function activityFor(map, id) {
+    return map.id === 'river-village' ? { ...byId[id], ...villageText[id] } : byId[id];
+  }
+
+  function resume(saved) {
+    const visit = saved.visits.find(item => item.id === saved.activeVisitId);
+    return visit && (visit.resume || '#grove/' + visit.id + '/map');
+  }
+
+  function continueLink(saved, style = 'gv-button primary', map) {
+    const active = !!saved.activeRun;
+    const target = active ? resume(saved) || '#grove' : map ? route('map', map) : '#grove';
+    return link(active ? 'Continue Our Quest' : 'Adventure Quest', target, style);
+  }
+
+  function navigation(saved, map, current, skill) {
+    const nav = element('nav', 'q-nav');
+    nav.setAttribute('aria-label', 'Quest views');
+    nav.append(link('Quests', '#quests', 'gv-link'));
+    if (current !== 'map' || saved.activeRun && saved.activeRun.mapId !== map.id) {
+      nav.append(continueLink(saved, 'gv-link', map));
+    }
+    if (current !== 'world') nav.append(link('World Adventures', route('world', map, skill), 'gv-link'));
+    if (current !== 'skills') nav.append(link('Special Skill Quests', route('skills', map, skill), 'gv-link'));
+    return nav;
+  }
+
+  function contextLine(progress) {
+    const { map, quest } = progress;
+    return element('p', 'q-context', quest.runId ? 'Playing for ' + quest.story.title + ' · ' + map.name :
+      'Free play · Earn one family gem per activity. Your next quest starts fresh.');
+  }
+
+  function tally(quest) {
+    return quest.gems + '/' + quest.goal + ' gems  ·  ' +
+      (quest.story.tasks.length - quest.remaining.length) + '/' + quest.story.tasks.length + ' tasks';
+  }
+
+  function hub(saved, progress) {
+    const { map, quest } = progress;
+    const top = element('div', 'gv-journey-header');
+    top.append(heading('Quests', 'Play in Ninesia'), familyGems(progress.total));
+    const card = element('section', 'q-current');
+    const copy = element('div');
+    copy.append(element('p', 'gv-kicker', 'Adventure Quest · ' + map.name),
+      element('h2', '', quest.story.title), element('strong', '', tally(quest)));
+    const remaining = quest.remaining.map(id => activityFor(map, id).title);
+    copy.append(element('p', '', remaining.length ? 'Still to do — ' + remaining.join(' · ') :
+      quest.complete ? 'Quest complete! Choose your next destination.' : 'All tasks done! Play any activity for more gems.'));
+    const buttons = row(continueLink(saved));
+    if (saved.activeRun) buttons.append(link('Adventure Quest', '#grove', 'gv-link'));
+    copy.append(buttons);
+    const art = element('img');
+    art.src = map.terrain;
+    art.alt = '';
+    card.append(copy, art);
+    const choices = element('div', 'q-choices');
+    for (const [title, hint, href, glyph] of [
+      ['World Adventures', 'Explore River Valley and its two maps.', route('world', map), '⌖'],
+      ['Special Skill Quests', 'Listen, experiment or make a wish charm.', route('skills', map), '✦'],
+      ['Quick activities', 'Pick one of 15 activities or invent your own.', '#grove/activities', '☀']
+    ]) {
+      const entry = link('', href, 'q-choice');
+      entry.append(symbol(glyph), element('strong', '', title), element('span', '', hint));
+      choices.append(entry);
+    }
+    screen.append(top, card, choices);
+    const shortcuts = row(link('Prepare to play', '#grove/prep', 'gv-link'));
+    if (!saved.activeRun && resume(saved)) shortcuts.prepend(link('Resume free play', resume(saved)));
+    screen.append(shortcuts);
+  }
+
+  function world(saved, progress, skill) {
+    const { map, quest } = progress;
+    screen.append(heading('World Adventures', 'Ninesia'), navigation(saved, map, 'world', skill));
+    const region = element('section', 'q-region');
+    const landscape = element('nav', 'q-valley');
+    landscape.setAttribute('aria-label', 'River Valley destinations');
+    landscape.append(element('h2', '', 'River Valley'));
+    for (const place of Object.values(maps)) {
+      const pin = link(place.name, route('world', place, place === map ? skill : null), 'q-pin');
+      pin.dataset.map = place.id;
+      if (place.id === map.id) pin.setAttribute('aria-current', 'location');
+      if (place.id === saved.activeRun?.mapId) pin.append(element('small', '', 'Current quest'));
+      landscape.append(pin);
+    }
+    const info = element('div', 'q-destination');
+    const here = map.byId[state.journey(saved, map.id).placeId];
+    const history = (saved.questHistory || []).filter(item => (item.run?.mapId || 'amor-grove') === map.id);
+    info.append(element('p', 'gv-kicker', quest.runId ? 'Your adventure' : 'Destination'),
+      element('h2', '', map.name), element('p', '', 'At ' + here.name + ' · Discoveries ' + progress.landmarks.length),
+      element('strong', '', quest.story.title), element('p', '', tally(quest)));
+    if (history.length) info.append(element('p', '', 'Past adventures here · ' + history.length));
+    if (progress.preview) info.append(element('p', '', state.quest(saved).complete ?
+      'You can begin here when you’re ready.' : 'Explore the map. Finish your current quest to start here.'));
+    info.append(row(link(progress.preview ? 'Preview map' : 'Open map', route('map', map, skill), 'gv-button primary'),
+      link('Special Skill Quests', route('skills', map, skill), 'gv-link')));
+    region.append(landscape, info);
+    screen.append(region, element('p', 'q-footnote', 'A play map of River Valley. The village layout is a first sketch.'));
+  }
+
+  function groupFor(id) {
+    return groups.find(group => group.ids.includes(id));
+  }
+
+  function nodes(saved, progress, selected) {
+    const { map, preview } = progress;
+    const area = element('section', 'q-nodes');
+    const label = element('h2', 'gv-subheading', 'Choose a skill');
+    label.id = 'quest-skill-heading';
+    label.tabIndex = -1;
+    area.append(label);
+    const grid = element('div', 'q-node-grid');
+    for (const group of groups) {
+      const stop = map.byId[map.skillPlaces[group.id]];
+      const entry = link('', route('map', map, group), 'q-node');
+      entry.dataset.skill = group.id;
+      if (group === selected) entry.setAttribute('aria-current', 'true');
+      entry.append(symbol(byId[group.ids[0]].icon), element('strong', '', group.title),
+        element('small', '', group.hint), element('span', '', stop.name));
+      grid.append(entry);
+    }
+    area.append(grid);
+    if (selected) {
+      const panel = element('section', 'q-panel');
+      const title = element('h3', '', selected.title);
+      title.tabIndex = -1;
+      panel.append(title, element('p', 'gv-caption', map.byId[map.skillPlaces[selected.id]].name));
+      const options = element('div', 'gv-options');
+      if (preview) {
+        panel.append(element('p', '', selected.ids.map(id => activityFor(map, id).title).join(' · ')),
+          link('Play this skill on your current map', route('map', maps[saved.activeRun.mapId], selected)));
+      } else {
+        panel.append(contextLine(progress));
+        for (const id of selected.ids) {
+          const card = activityFor(map, id);
+          options.append(activityOption(card, () => choose(null, card, 'skill', map, selected), progress));
+        }
+        panel.append(options);
+      }
+      const guide = guides.find(item => selected.ids.includes(item.activityId));
+      if (guide) panel.append(link('Special Skill Quest · ' + guide.title, route('skills', map, selected), 'gv-link'));
+      area.append(panel);
+      queueMicrotask(() => {
+        if (!title.isConnected) return;
+        title.focus({ preventScroll: true });
+        panel.scrollIntoView({ block: 'nearest' });
+      });
+    }
+    return area;
+  }
+
+  function skills(saved, progress, skill) {
+    const { map, preview } = progress;
+    screen.append(heading('Special Skill Quests', map.name), navigation(saved, map, 'skills', skill),
+      link('Back to ' + (skill?.title || map.name), route('map', map, skill), 'gv-link'));
+    if (preview) {
+      screen.append(element('p', 'q-context', 'This map is a preview. You can play these activities on your current map.'),
+        link('Play on ' + maps[saved.activeRun.mapId].name, route('skills', maps[saved.activeRun.mapId], skill)));
+    } else screen.append(contextLine(progress));
+    const list = element('div', 'q-guides');
+    const first = guide => skill?.ids.includes(guide.activityId) ? 0 : 1;
+    for (const guide of [...guides].sort((a, b) => first(a) - first(b))) {
+      const group = groupFor(guide.activityId);
+      const card = activityFor(map, guide.activityId);
+      const panel = element('article', 'q-panel');
+      panel.append(symbol(card.icon, 'gv-token'), element('p', 'gv-caption', group.title),
+        element('h2', '', guide.title), element('p', '', guide.hint));
+      if (!preview) {
+        const pending = saved.visits.find(item => item.id === saved.activeVisitId)?.attempts
+          .find(item => item.guided && !item.completed && item.activityId === card.id);
+        const start = pending ? link('Resume activity', '#grove/' + saved.activeVisitId + '/activity/' + pending.id, 'gv-button primary') :
+          action('Start activity', () => choose(null, card, 'guided', map, group));
+        start.setAttribute('aria-label', start.textContent + ' · ' + guide.title);
+        panel.append(start);
+      }
+      panel.append(link('Find ' + group.title + ' on the map', route('map', map, group), 'gv-link'));
+      list.append(panel);
+    }
+    screen.append(list);
+  }
+
+  function showIdea(idea) {
+    const list = element('ul', 'q-prompts');
+    for (const prompt of idea.prompts) list.append(element('li', '', prompt));
+    screen.append(element('p', 'gv-lede', idea.description), list);
+  }
+
+  function idea(progress) {
+    const idea = window.easyPlay.idea();
+    screen.append(heading(idea?.name || 'Play with a creature', 'Imagination'));
+    if (idea) {
+      showIdea(idea);
+      screen.append(contextLine(progress),
+        action('Start playing', () => choose(null, byId.custom, 'idea', progress.map, groupFor('custom'), idea)));
+    } else screen.append(element('p', 'gv-lede', 'Open Easy Mode to meet a creature and get three ideas.'));
+    screen.append(row(link('Easy Mode', '#play'), link('Back to Quests', '#quests', 'gv-link')));
+  }
+
+  function render(hash, saved) {
+    const [, view, mapId, skillId, extra] = hash.split('/');
+    const skill = groups.find(item => item.id === skillId);
+    if (hash === 'quests') return hub(saved, context(saved));
+    if (hash === 'quests/idea') return idea(context(saved));
+    if (extra === undefined && (mapId === undefined || Object.hasOwn(maps, mapId)) &&
+        (skillId === undefined || skill)) {
+      const progress = context(saved, mapId);
+      if (!skill && !progress.preview && view === 'three') return pickThree(saved, null, progress);
+      if (!skill && !progress.preview && view === 'all') return allActivities(null, progress);
+      if (view === 'world') return world(saved, progress, skill);
+      if (view === 'skills') return skills(saved, progress, skill);
+      if (view === 'map') return mapScreen(saved, progress, progress.quest.runId ? saved.activeVisitId : null, true, skill);
+    }
+    screen.append(heading('We can’t find this trail', 'Quests'), row(continueLink(saved), link('Back to Quests', '#quests')));
+  }
+
+  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route };
+};

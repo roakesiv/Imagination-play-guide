@@ -1,18 +1,7 @@
 (() => {
   'use strict';
 
-  const trails = window.groveTrails;
   const svgNamespace = 'http://www.w3.org/2000/svg';
-  const seals = { gate: '✦', tree: '❧', cottage: '⌂', creek: '≈', garden: '✿', hill: '▴' };
-  // Leave the walking stones and their signs clear as the family's landmarks appear.
-  const scenery = {
-    'wish-tree-charm': [13, 51, 7], 'reading-basket': [34, 59, 8],
-    'wand-shop': [86, 25, 13], 'gallery-picture': [63, 28, 8],
-    'cottage-windows': [86.25, 56.10, 1.7], 'tasting-bowl': [67, 63, 7], 'bread-basket': [86, 64, 7],
-    'listening-bench': [15, 27, 10], 'creek-water-table': [32, 32, 9], 'creek-field-sign': [10, 34, 7],
-    'clearing-workshop': [61, 13, 11], 'discovery-book': [36, 15, 7], 'celebration-lantern': [49, 5, 7],
-    'friendship-lantern': [38, 80, 8], 'family-star': [61, 84, 8]
-  };
 
   function make(tag, className, text) {
     const el = document.createElement(tag);
@@ -32,14 +21,14 @@
     el.style.top = y + '%';
   }
 
-  function curve(edge) {
+  function curve(trails, edge) {
     const start = trails.byId[edge.from];
     const end = trails.byId[edge.to];
     const [c, d] = edge.controls;
     return 'M ' + start.x + ' ' + start.y + ' C ' + c.join(' ') + ', ' + d.join(' ') + ', ' + end.x + ' ' + end.y;
   }
 
-  function point(edge, t) {
+  function point(trails, edge, t) {
     const a = trails.byId[edge.from], b = trails.byId[edge.to];
     const [c, d] = edge.controls;
     const u = 1 - t;
@@ -49,9 +38,9 @@
     };
   }
 
-  function drawTrail(edge) {
+  function drawTrail(trails, edge) {
     const group = ink('g', {class: 'gt-trail' + (edge.requires ? ' gt-shortcut' : ''), 'data-trail': edge.id});
-    const d = curve(edge);
+    const d = curve(trails, edge);
     for (const layer of ['edge', 'tread', 'dust']) {
       group.append(ink('path', {class: 'gt-' + layer, d}));
     }
@@ -59,7 +48,7 @@
     // A pair of footprints follows the tangent of the road at each bend.
     for (let step = 1; step <= 5; step++) {
       const t = step / 6;
-      const p = point(edge, t), next = point(edge, t + .012);
+      const p = point(trails, edge, t), next = point(trails, edge, t + .012);
       const angle = Math.atan2(next.y - p.y, next.x - p.x) * 180 / Math.PI;
       const pair = ink('g', {transform: 'translate(' + p.x + ' ' + p.y + ') rotate(' + angle + ')'});
       pair.append(ink('ellipse', {cx: -.39, cy: -.33, rx: .46, ry: .23}),
@@ -67,10 +56,10 @@
       tracks.append(pair);
     }
     group.append(tracks);
-    if (edge.id === 'firefly-crossing') {
+    if (edge.fireflies) {
       const lights = ink('g', {class: 'gt-fireflies'});
       for (const [t, offset] of [[.16, -1.6], [.27, 1.7], [.37, -1.8], [.68, 1.5], [.82, -1.7]]) {
-        const p = point(edge, t);
+        const p = point(trails, edge, t);
         lights.append(ink('circle', {cx: p.x, cy: p.y + offset, r: .82, class: 'gt-firefly-halo'}),
                       ink('circle', {cx: p.x, cy: p.y + offset, r: .36, class: 'gt-firefly'}));
       }
@@ -79,36 +68,39 @@
     return group;
   }
 
-  function discoveries(canvas, progress, picture, highlight) {
+  function discoveries(trails, canvas, progress, picture, highlight) {
     const seen = new Set();
     for (const activity of window.groveCatalog.activities) {
       const mark = activity.landmark;
       if (!progress.landmarks.includes(mark.id) || seen.has(mark.id)) continue;
       seen.add(mark.id);
-      const place = trails.byId[trails.placeForActivity(activity.id)] || trails.byId.gate;
-      const [x, y, size] = scenery[mark.id] || [place.x + 9, place.y - 5, 8];
+      const place = trails.byId[trails.placeForActivity(activity.id)];
+      if (!place) continue;
+      const [x, y, size] = trails.scenery[mark.id] || [place.x + 9, place.y - 5, 8];
+      const title = trails.discoveryTitle(activity);
       const prop = make('span', 'gt-landmark' + (highlight === mark.id ? ' is-new' : ''));
       prop.dataset.landmark = mark.id;
       prop.setAttribute('role', 'img');
-      prop.setAttribute('aria-label', mark.title);
-      prop.title = mark.title;
+      prop.setAttribute('aria-label', title);
+      prop.title = title;
       placeAt(prop, x, y);
       prop.style.width = size + '%';
       prop.append(picture(activity));
       if (progress.quest.landmarks.includes(mark.id)) {
         prop.classList.add('is-earned');
-        prop.setAttribute('aria-label', mark.title + ' · earned this quest');
+        prop.setAttribute('aria-label', title + ' · earned this quest');
       }
       canvas.append(prop);
     }
   }
 
-  function create({journey, progress, landmarkPicture, highlight, onTravel, onArrive}) {
+  function create({map: trails = window.groveTrails, journey, progress, landmarkPicture, highlight, onTravel, onArrive}) {
     const frame = make('figure', 'gt-map');
+    frame.dataset.map = trails.id;
     const canvas = make('div', 'gt-terrain');
     const art = make('img', 'gt-country');
-    art.src = 'grove/trail-country.webp';
-    art.alt = 'A bird’s-eye map of Amor’s Grove, from Lantern Gate to Islay Hill.';
+    art.src = trails.terrain;
+    art.alt = trails.description;
     art.width = 800;
     art.height = 1000;
     canvas.append(art);
@@ -122,19 +114,19 @@
     const roadById = new Map();
     for (const edge of trails.edges) {
       if (!trails.isOpen(edge, progress.landmarks)) continue;
-      const road = drawTrail(edge);
+      const road = drawTrail(trails, edge);
       road.classList.toggle('is-walked', walked.has(edge.id));
       if (edge.requires && highlight === edge.requires) road.classList.add('is-new');
       roads.append(road);
       roadById.set(edge.id, road);
-      if (edge.id === 'firefly-crossing') {
-        const middle = point(edge, .52);
-        const crossing = make('span', 'gt-crossing-label', 'Firefly Crossing');
+      if (edge.fireflies) {
+        const middle = point(trails, edge, .52);
+        const crossing = make('span', 'gt-crossing-label', edge.name);
         placeAt(crossing, middle.x, middle.y - 2.3);
         canvas.append(crossing);
       }
     }
-    discoveries(canvas, progress, landmarkPicture, highlight);
+    discoveries(trails, canvas, progress, landmarkPicture, highlight);
 
     const token = make('span', 'gt-traveler');
     const sprite = make('img', 'gt-traveler-art');
@@ -152,7 +144,7 @@
       }
       stop.dataset.place = place.id;
       placeAt(stop, place.x, place.y);
-      const stone = make('span', 'gt-stone', seals[place.id]);
+      const stone = make('span', 'gt-stone', trails.seals[place.id]);
       stone.setAttribute('aria-hidden', 'true');
       stop.append(stone, make('span', 'gt-sign', place.name));
       stops.set(place.id, stop);
@@ -188,7 +180,7 @@
         // Another tab can open a shortcut after this board has been drawn.
         let road = roadById.get(edge.id);
         if (!road) {
-          road = drawTrail(edge);
+          road = drawTrail(trails, edge);
           roadById.set(edge.id, road);
           roads.append(road);
         }
@@ -203,7 +195,7 @@
             function advance(now) {
               if (!frame.isConnected || document.hidden) { done(); return; }
               const t = Math.min(1, (now - start) / time);
-              const p = point(edge, forwards ? t : 1 - t);
+              const p = point(trails, edge, forwards ? t : 1 - t);
               placeAt(token, p.x, p.y);
               if (t >= 1) done();
               else requestAnimationFrame(advance);
@@ -223,7 +215,7 @@
     }
 
     async function travelTo(id) {
-      if (!onTravel || traveling || !frame.isConnected || !trails.byId[id]) return false;
+      if (!onTravel || traveling || !frame.isConnected || !Object.hasOwn(trails.byId, id)) return false;
       traveling = true;
       frame.classList.add('is-moving');
       canvas.setAttribute('aria-busy', 'true');

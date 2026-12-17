@@ -184,7 +184,7 @@ button.gt-stop:focus-visible { z-index: 9; outline: 3px solid #1b6086; outline-o
   border-width: 1px;
   box-shadow: 0 0 4px 2px #ffda73, 0 0 9px #ffc434bd;
 }
-.gt-landmark[data-landmark="cottage-windows"]::after {
+.gt-map[data-map="amor-grove"] .gt-landmark[data-landmark="cottage-windows"]::after {
   content: "";
   position: absolute;
   left: 270%;

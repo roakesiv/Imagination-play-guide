@@ -187,6 +187,7 @@
   const screens = {
     home: ['home', 'home-heading'],
     grove: ['grove', 'grove-heading'],
+    play: ['play', 'play-heading'],
     easy: ['easy', 'easy-heading'],
     'more-to-try': ['more-to-try', 'more-heading'],
     ninesia: ['world', 'books-heading'],
@@ -202,7 +203,7 @@
     const hash = window.location.hash.slice(1);
     const target = document.getElementById(hash);
     const isDirectoryCategory = target?.matches('.activity-directory h2[id]');
-    const screen = hash.startsWith('grove/') ? 'grove' : hash;
+    const screen = /^(grove|quests)(\/|$)/.test(hash) ? 'grove' : hash;
     const route = isDirectoryCategory ? 'more-to-try' : Object.hasOwn(screens, screen) ? screen : 'home';
     // Retire unrecognized bookmarks without carrying stale names into the URL.
     if (route === 'home' && hash && hash !== 'home') {
@@ -231,6 +232,7 @@
       useDraftForPoster = false;
     }
     if (view === 'grove') window.groveView.render(hash);
+    if (view === 'play') window.easyPlay.render();
     const heading = document.getElementById(headingId);
     document.title = route === 'home' ? 'Imagination Play Guide' : heading.textContent + ' | Imagination Play Guide';
     if (isDirectoryCategory) {

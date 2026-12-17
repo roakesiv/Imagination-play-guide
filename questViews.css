@@ -1,0 +1,91 @@
+/* A pocket atlas alongside the existing activity cards. */
+.q-nav, .q-choices, .q-node-grid, .q-guides { display: grid; gap: 12px; }
+.q-nav {
+  display: flex; flex-wrap: wrap; gap: 0 20px; margin: 4px 0 12px;
+  border-bottom: 1px solid var(--grove-line); font-size: .94rem;
+}
+.q-nav a, .q-stop-skill { text-decoration: none; }
+.q-nav a:hover, .q-stop-skill:hover { text-decoration: underline; }
+.q-stop-skill { margin-right: 14px; }
+.q-stop-skill::after { content: ' ↗'; padding-inline-start: 4px; }
+.q-current, .q-region {
+  display: grid; grid-template-columns: 1.25fr 1fr; align-items: stretch; overflow: hidden;
+  background: linear-gradient(120deg, #fffdf5 15%, #f7edce); margin: 16px 0;
+  border: 1px solid #c8b98d; border-radius: 19px;
+}
+.q-current > div, .q-destination { padding: clamp(18px, 3.2vw, 36px); align-self: center; }
+.q-current h2, .q-region h2, .q-panel :is(h2,h3), .q-choice strong {
+  color: var(--grove-ink); font: bold clamp(1.55rem, 3vw, 2.2rem)/1.1 Georgia, serif;
+  margin: 0 0 12px; letter-spacing: -.025em; text-wrap: balance;
+}
+.q-current > img { width: 100%; height: 100%; min-height: 0; max-height: 390px; object-fit: cover; }
+.q-current p, .q-destination p, .q-choice span, .q-panel p { line-height: 1.45; }
+.q-current strong { color: #714c13; }
+.q-current .gv-actions, .q-destination .gv-actions { margin-bottom: 0; }
+.q-choices, .q-guides { grid-template-columns: repeat(3, minmax(0,1fr)); margin: 16px 0; }
+.q-choice, .q-node, .q-panel {
+  background: var(--grove-paper); border-radius: 16px; border: 1px solid var(--grove-line);
+  color: var(--grove-text); padding: clamp(14px, 2.2vw, 23px); text-decoration: none;
+}
+.q-choice { display: flex; flex-direction: column; align-items: flex-start; }
+.q-choice .gv-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px;
+  font: bold 1.7rem Georgia, serif; border-radius: 50%; color: #205869; background: #d7ebf2;
+}
+.q-choice:nth-child(2) .gv-icon { background: #eae2f7; color: #714598; }
+.q-choice:nth-child(3) .gv-icon { background: #ffe9ac; color: #80511a; }
+.q-choice strong { font-size: 1.42rem; margin-bottom: 6px; }
+.q-choice:hover, .q-node:hover, .q-node[aria-current] { border-color: #40705b; background: #f2f8e9; }
+.q-context {
+  background: #e2f0df; border-left: 4px solid #487459; padding: 10px 13px;
+  font-weight: 650; color: #254c38; line-height: 1.42; border-radius: 3px 10px 10px 3px;
+}
+.q-region { grid-template-columns: 1.5fr 1fr; }
+.q-valley {
+  position: relative; min-height: 340px; background: #e2e9c7 url('grove/river-valley.webp') center / 100% 100% no-repeat;
+}
+.q-valley h2 {
+  position: absolute; left: 6%; top: 6%; font-size: clamp(1.5rem, 4vw, 2.1rem);
+  color: #374d30; font-style: italic; text-shadow: 0 1px #fffeeb;
+}
+.q-pin {
+  position: absolute; min-height: 45px; width: max-content; max-width: 48%; display: grid; place-items: center;
+  background: #fff7da; color: #263c2d; border: 2px solid #735c32; border-radius: 14px;
+  box-shadow: 0 4px 0 #624f333d; text-decoration: none; padding: 9px 12px; text-align: center;
+  font: bold clamp(1rem,2.5vw,1.25rem) Georgia, serif; transform: translate(-50%, -50%);
+}
+.q-pin small { font: 650 .8rem/1.4 system-ui,sans-serif; }
+.q-pin[data-map="amor-grove"] { top: 70%; left: 26%; }
+.q-pin[data-map="river-village"] { top: 32%; left: 75%; }
+.q-pin[aria-current] { color: #fffaf0; background: #1f5549; border-color: #fce2a0; }
+.q-pin:hover { text-decoration: underline; }
+.q-footnote { font-size: .9rem; line-height: 1.45; margin: 8px 0; }
+.q-nodes { margin: 22px 0; }
+.q-node-grid { grid-template-columns: repeat(4, minmax(0,1fr)); margin: 14px 0; gap: 9px; }
+.q-node { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; }
+.q-node[aria-current] { box-shadow: inset 0 0 0 2px var(--grove-green); }
+.q-node .gv-icon { font-size: 1.45rem; }
+.q-node strong { font: bold 1.14rem/1.16 Georgia,serif; color: var(--grove-ink); }
+.q-node small { font-size: .88rem; line-height: 1.32; }
+.q-node span:last-child { margin-top: auto; padding-top: 8px; color: #76551b; font-size: .81rem; font-weight: 750; }
+.q-panel { scroll-margin: 12px; }
+.q-guides .q-panel { display: flex; flex-direction: column; align-items: flex-start; }
+.q-guides .q-panel .gv-caption { margin-top: 14px; }
+.q-guides .q-panel h2 { font-size: 1.47rem; margin: 0; }
+.q-guides .gv-button { margin-top: auto; }
+.q-guides .gv-link { margin-top: 7px; text-align: left; }
+.q-prompts { max-width: 60ch; font: 1.16rem/1.52 Georgia, serif; padding-left: 1.7em; }
+.q-prompts li { padding: 5px; }
+.q-prompts li::marker { font-weight: bold; color: var(--grove-green); }
+#grove-screen > .gt-map { max-width: 32rem; margin-inline: auto; }
+@media (max-width: 740px) {
+  .q-node-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .q-current, .q-region, .q-guides, .q-choices { grid-template-columns: minmax(0, 1fr); }
+  .q-current > img { grid-row: 1; height: 105px; object-position: 50% 53%; }
+  .q-choice { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; }
+  .q-choice .gv-icon { grid-row: 1/3; margin: 0; align-self: center; }
+  .q-valley { min-height: 0; aspect-ratio: 1.35; }
+  .q-nav { gap: 0 14px; }
+  .q-pin { padding: 7px; }
+  .q-node { padding: 11px; }
+}

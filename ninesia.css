@@ -47,9 +47,9 @@ body:not([data-route="create"]) {
   stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8;
 }
 .starting-paths [href="#create"] svg { background: #ffeada; stroke: #934524; }
-.starting-paths [href="#grove"] svg { background: #f0e7ff; stroke: #644191; }
+.starting-paths [href="#play"] svg { background: #f0e7ff; stroke: #644191; }
 .starting-paths [href="#characters"] svg { background: #def2fa; stroke: #215e80; }
-.starting-paths [href="#grove/activities"] svg { background: #fff0ce; stroke: #8b5311; }
+.starting-paths [href="#quests"] svg { background: #fff0ce; stroke: #8b5311; }
 .starting-paths [href="#tutorial"] svg { background: #ffe8ed; stroke: #983d53; }
 @media (max-width: 359px) {
   .starting-paths a { padding: 10px; gap: 9px; }
