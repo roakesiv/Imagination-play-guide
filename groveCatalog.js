@@ -6,6 +6,7 @@
   const starter = sheet('Print for Amor’s Grove', 'Pine Cone Protection Charms and The Lavender Wand · 2 pages', 'starter-crafts');
   const keepsake = sheet('Our First Winter Story', 'Starter p. 8', 'family-keepsake');
   const winterRecord = sheet('Our winter field record', 'Pack 2A · PDF p. 10 · binder folio 20', 'winter-field-record');
+  const fieldKit = sheet('Winter Wildlife Discovery Pack', 'Listening Creek · 12 pages · US Letter', 'winter-wildlife-discovery');
 
   function landmark(id, name, icon, x, y, title) {
     return { id, name, icon, x, y, title };
@@ -37,7 +38,7 @@
       invitation: 'What sign of winter can you find for my grove?',
       materials: ['A spot to look outside', 'Optional pencil for field notes'],
       parentTip: 'A short look outside counts. Green grass, muddy ground, or a shadow can start a conversation. The scavenger hunt gives you things to notice, and the field notes have room to draw a find.',
-      pages: [sheet('Winter on the Central Coast', 'Starter p. 4 · scavenger hunt', 'winter-walk'), sheet('Our First Winter Walk', 'Starter p. 7 · field notes', 'field-notes')],
+      pages: [sheet('Winter on the Central Coast', 'Starter p. 4 · scavenger hunt', 'winter-walk'), sheet('Our First Winter Walk', 'Starter p. 7 · field notes', 'field-notes'), fieldKit],
       landmark: landmark('creek-field-sign', 'Creek field sign', '🪧', 51, 55, 'A field sign appears beside the creek.'),
       firstReward: 'You found a sign of winter! Let’s put a field sign by my creek.',
       repeatReward: 'What a good eye you have for winter. Thank you for looking again!'
@@ -246,6 +247,53 @@
     custom: { invitation: 'What would you like to do for the village?' }
   };
 
+  // Tile numbers refer to the drawings on the printed cards. Only the stable IDs are saved.
+  function card(id, group, title, hint, tile) {
+    return { id, group, title, hint, tile };
+  }
+  function challenge(id, title, cardId, prompt, activityId = 'winter-walk') {
+    return { id, title, cardId, prompt, activityId };
+  }
+  const levels = [{
+    id: 'winter-wildlife', version: 1, view: 'discovery', title: 'Winter Wildlife Discovery',
+    skillId: 'nature', mapIds: ['amor-grove', 'river-village'], seasons: ['winter'],
+    invitation: 'Can you find a clue about who lives near us? Even a rustle in the leaves is a good mystery.',
+    sheet: fieldKit, art: 'grove/winter-wildlife.webp',
+    actions: ['winter-walk', 'listen'],
+    actionLabels: { 'winter-walk': 'We looked for winter clues', listen: 'We listened for sounds' },
+    challenges: [
+      challenge('quiet-owl', 'Quiet Owl', 'great-horned-owl', 'Listen for 20 seconds. Point to a sound nearby, then one far away. A quiet moment counts too.', 'listen'),
+      challenge('bird-detective', 'Bird Detective', 'black-phoebe', 'Look for a bird from a window or path. What color is it? If the birds are hiding, point to a good perch.'),
+      challenge('acorn-pantry', 'Acorn Pantry', 'acorn', 'Look under an oak or up at its trunk. Can you spot an acorn cap, a leaf or a little hole? Leave it there.'),
+      challenge('winter-colors', 'Winter Color Hunt', 'toyon', 'Point to three winter colors. Try a green leaf, a red berry or brown bark. One color is plenty for little explorers.'),
+      challenge('tiny-tracks', 'Tiny Tracks', 'footprints', 'From the path, look for tiny prints, a chewed leaf or a shiny trail. Draw a shape in the air. Who might have left it?'),
+      challenge('creek-watch', 'Creek Watch', 'creek', 'Look at rain on a window or a puddle from dry ground. Is the water still or moving? A rain picture works too.'),
+      challenge('same-spot', 'Same Spot, New Day', 'live-oak', 'Look again at a familiar tree or patch of grass. What changed since last time? What stayed the same?'),
+      challenge('make-a-mystery', 'Make a Mystery Card', 'mystery', 'Choose a clue you can’t name. Describe it to a grown-up or draw it. What would you like to know?')
+    ],
+    cards: [
+      card('black-phoebe', 'Birds', 'Black Phoebe', 'Look for a dark head, a white belly and a tail that bobs. Does it fly back to the same perch?', 1),
+      card('junco', 'Birds', 'Dark-eyed Junco', 'Look for a tiny hop on the ground or white flashes at the edges of a tail.', 2),
+      card('scrub-jay', 'Birds', 'California Scrub-Jay', 'Look for blue wings, a gray back and a long tail. Is it carrying something?', 3),
+      card('hummingbird', 'Birds', 'Anna’s Hummingbird', 'Can you spot a tiny bird hovering or hear a buzz near flowers?', 4),
+      card('towhee', 'Birds', 'California Towhee', 'Watch for a brown bird scratching under a bush. Can you hear a sharp chip?', 5),
+      card('woodpecker', 'Birds', 'Acorn Woodpecker', 'Look for a bright red cap or a tree trunk dotted with little holes.', 6),
+      card('great-horned-owl', 'Birds', 'Great Horned Owl', 'Listen for soft hoots. What else can you hear? Let the owl stay where it is.', 7),
+      card('live-oak', 'Plants', 'Coast Live Oak', 'Compare a leafy tree with bare branches nearby. Can you spot dark, cupped leaves?', 8),
+      card('acorn', 'Plants', 'Acorn', 'Look for a nut with a tiny scaly cap. How many empty caps can you count?', 9),
+      card('toyon', 'Plants', 'Toyon or winter berries', 'Find a cluster of red berries with your eyes. Many plants have red berries. Never taste them.', 10),
+      card('poppy', 'Plants', 'California Poppy', 'Look for feathery leaves. An orange cup in winter would be a surprise!', 11),
+      card('grass', 'Plants', 'Fresh green grass', 'Can you find two shades of green among dry stems?', 12),
+      card('ground-squirrel', 'Animals', 'California Ground Squirrel', 'Watch from far away for a mottled gray coat. A hole alone is a mystery.', 13),
+      card('snail', 'Animals', 'Snail or slug', 'Look for a shiny trail. Can you see a spiral shell?', 14),
+      card('footprints', 'Clues', 'Mystery footprints', 'Can you see dots, pads or a trail of little marks? Imagine the next step.', 15),
+      card('creek', 'Clues', 'Muddy creek', 'Look from dry ground for ripples, muddy water or a puddle left by rain.', 16),
+      card('tree-squirrel', 'Animals', 'Tree squirrel', 'Look for a long bushy tail. Does it climb or run along the ground?', 17),
+      card('monarch', 'Animals', 'Monarch butterfly', 'Look for orange wings with dark lines and white spots. Watch quietly from the trail.', 18),
+      card('mystery', 'Clues', 'Mystery clue', 'A shadow, a strange sound, a quiet moment… What did you notice? A name is optional.')
+    ]
+  }];
+
   const byId = Object.fromEntries(activities.map(activity => [activity.id, activity]));
-  window.groveCatalog = { originalQuests, quests, groups, guides, villageText, activities, byId, starter, keepsake, winterRecord };
+  window.groveCatalog = { originalQuests, quests, groups, guides, levels, villageText, activities, byId, starter, keepsake, winterRecord };
 })();

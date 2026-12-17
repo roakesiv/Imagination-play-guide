@@ -9,7 +9,7 @@
   const amor = window.storyCharacterContent.characters.find(character => character.id === 'amor');
   const screen = document.getElementById('grove-screen');
   const views = window.createQuestViews({ screen, element, link, action, row, symbol, heading,
-    familyGems, choose, activityOption, mapScreen, pickThree, allActivities });
+    familyGems, choose, activityOption, mapScreen, pickThree, allActivities, pageLinks, path, updateSaveNotice });
   const gameIdeas = new Map();
   const namedIds = activities.filter(activity => activity.id !== 'custom').map(activity => activity.id);
   const defaults = ['read', 'kindness', 'listen'];
@@ -269,6 +269,7 @@
     for (const group of window.groveCatalog.groups) {
       if (trails.skillPlaces[group.id] === place.id) {
         panel.append(link(group.title, views.route('map', trails, group), 'gv-link q-stop-skill'));
+        panel.append(...views.discovery.links(trails, 'stop', group));
       }
     }
     panel.append(element('h3', 'gv-trail-heading', 'Trails from here'));
@@ -569,8 +570,9 @@
     const earned = state.reward(saved, visit.id, attempt.id);
     const village = earned.first ? 'Look what appeared in River Village! What should we try next?' :
       'Another village adventure! What was your favorite part?';
-    screen.append(heading('+1 magic gem', map.byId[map.placeForActivity(activity.id)].name),
-      dialogue(map !== grove ? village : earned.first ? activity.firstReward : activity.repeatReward));
+    const message = attempt.levelId ? 'Thanks for taking time to notice the world with me. What shall we look for next time?' :
+      map !== grove ? village : earned.first ? activity.firstReward : activity.repeatReward;
+    screen.append(heading('+1 magic gem', map.byId[map.placeForActivity(activity.id)].name), dialogue(message));
     const summary = element('div', 'gv-reward-summary');
     summary.append(element('h2', '', earned.first ? map.discoveryTitle(activity) : activity.title), element('p', '', activity.title + ' · ' + times(progress.counts[activity.id])), familyGems(progress.total));
     const foundCrossing = map === grove && earned.first && activity.id === 'pine-cone';
@@ -578,6 +580,7 @@
     screen.append(summary);
     if (visit.runId === null) screen.append(element('p', 'q-context', 'Free play · One gem added to the family total.'));
     if (!visit.closed && quest.runId) screen.append(questPanel(visit.id, quest));
+    if (attempt.levelId) views.discovery.reward(visit, attempt, progress);
     const board = worldMap(saved, progress, visit.id, { readOnly: visit.closed, highlight: earned.first ? activity.landmark.id : undefined });
     if (!visit.closed && activity.id === 'custom') customName(visit.id, attempt);
     if (visit.closed) screen.append(row(link('Visit report', path(visit.id, 'report'), 'gv-button primary')));
@@ -590,7 +593,7 @@
         }));
       }
       const skill = window.groveCatalog.groups.find(group => group.id === attempt.skillId);
-      if (skill) controls.prepend(link('Back to ' + skill.title, views.route('map', map, skill)));
+      if (skill && attempt.origin !== 'map') controls.prepend(link('Back to ' + skill.title, views.route('map', map, skill)));
       screen.append(controls, views.navigation(saved, map, 'map', skill));
     }
     const mapPanel = element('div', 'gv-reward-map');
@@ -627,7 +630,8 @@
     screen.append(metrics, element('h2', 'gv-subheading', 'What you did'));
     const groups = new Map();
     for (const item of report.completions) {
-      const label = item.activityId === 'custom' && item.name ? item.name : views.activityFor(map, item.activityId).title;
+      const title = item.activityId === 'custom' && item.name ? item.name : views.activityFor(map, item.activityId).title;
+      const label = item.levelId ? views.discovery.reportLabel(item, title) : title;
       const key = JSON.stringify([item.activityId, label]);
       const group = groups.get(key) || { label, icon: byId[item.activityId].icon, count: 0 };
       group.count++;
@@ -645,6 +649,7 @@
     const binder = element('details', 'gv-notes');
     binder.append(element('summary', '', 'Keep a memory in your Grimoire'), element('p', '', 'When you have a moment, add a photo, drawing or family quote to one of these pages.'), pageLinks(keepsake), pageLinks(byId.art.pages[0]));
     screen.append(binder);
+    if (report.completions.some(item => item.levelId)) screen.append(...views.discovery.links(map, 'map'));
   }
 
   function updateSaveNotice() {
@@ -689,14 +694,17 @@
         case 'start': startCard(id, progress.map); break;
         case 'three': pickThree(saved, id, progress); break;
         case 'all': allActivities(id, progress); break;
-        case 'activity': activityCard(id, attempt, ['map','three'].includes(source) ? source : 'all', progress); break;
+        case 'activity':
+          if (attempt.levelId) views.discovery.session(visit, attempt, progress);
+          else activityCard(id, attempt, ['map','three'].includes(source) ? source : 'all', progress);
+          break;
         case 'reward': rewardCard(saved, visit, attempt, progress); break;
         case 'close': closing(id, progress.map); break;
         case 'report': visitReport(id, saved, progress); break;
         default: mapScreen(saved, progress, id);
       }
       if (!visit.closed) {
-        if (current !== 'reward') visitFooter(id);
+        if (current !== 'reward' && !(current === 'activity' && attempt.levelId)) visitFooter(id);
         if (remember) state.setResume(id, location.hash).then(updateSaveNotice);
       }
     }

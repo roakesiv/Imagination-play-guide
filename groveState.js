@@ -50,6 +50,9 @@
   const positive = n => Number.isSafeInteger(n) && n > 0;
   const activity = id => nonempty(id) && Object.hasOwn(catalog.byId, id);
   const knownMap = id => nonempty(id) && Object.hasOwn(maps, id);
+  const levelOrigin = id => ['map', 'stop', 'skills', 'world'].includes(id);
+  const validStatus = value => ['seen', 'heard', 'unsure'].includes(value);
+  const validNote = value => typeof value === 'string' && value.length <= 100;
   // In older saves every visit belonged to the Grove and only the run
   // boundary identified which adventure it belonged to.
   const visitMap = visit => visit?.mapId ?? grove;
@@ -72,6 +75,22 @@
       nonempty(story?.title) && nonempty(story.intro) && nonempty(story.ending) &&
       Array.isArray(story.tasks) && story.tasks.length > 0 && story.tasks.every(activity) &&
       new Set(story.tasks).size === story.tasks.length;
+  }
+
+  // Keep saved observations readable if a future field guide retires a card.
+  // Check the live catalog when starting a session, editing it or awarding credit.
+  function validLevelAttempt(attempt) {
+    if (attempt.levelId === undefined) return attempt.observations === undefined;
+    const cards = attempt.observations;
+    return nonempty(attempt.levelId) && positive(attempt.levelVersion) &&
+      nonempty(attempt.challengeId) && levelOrigin(attempt.origin) &&
+      nonempty(attempt.skillId) && !attempt.guided &&
+      // An open V5.3.1 tab can confirm an attempt without this display flag.
+      // Actual credit still comes from the completed activity and run boundary.
+      (attempt.goalCredit === undefined || typeof attempt.goalCredit === 'boolean') &&
+      Array.isArray(cards) && cards.every(item => nonempty(item?.cardId) &&
+        validStatus(item.status) && validNote(item.note)) &&
+      new Set(cards.map(item => item.cardId)).size === cards.length;
   }
 
   function validSave(saved) {
@@ -124,6 +143,7 @@
             !nonempty(attempt.landmarkId) || typeof attempt.completed !== 'boolean' ||
             (attempt.skillId !== undefined && !nonempty(attempt.skillId)) ||
             (attempt.guided !== undefined && typeof attempt.guided !== 'boolean') ||
+            !validLevelAttempt(attempt) ||
             (attempt.name != null && typeof attempt.name !== 'string') ||
             (attempt.order != null && !positive(attempt.order))) return false;
         attempts.add(attempt.id);
@@ -218,26 +238,28 @@
     });
   }
 
+  function openVisit(state, target, freePlay) {
+    if (!knownMap(target) || (state.activeRun && target !== state.activeRun.mapId)) return null;
+    const current = activeVisit(state, state.activeVisitId);
+    if (current && visitMap(current) === target && (state.activeRun || freePlay)) return current;
+    if (!state.activeRun && !freePlay) {
+      const definition = nextDefinition(target);
+      if (!definition) return null;
+      state.activeRun = snapshotRun(definition, state.visits.length, newId(), seasonKey(new Date()));
+    }
+    // Close an earlier free visit without moving its attempts into this quest.
+    if (current) current.closed = true;
+    if (!state.activeRun || target !== grove) state.version = 3;
+    const id = newId();
+    const visit = { id, mapId: target, runId: state.activeRun?.id ?? null,
+      closed: false, resume: '#grove/' + id + '/welcome', attempts: [] };
+    state.visits.push(visit);
+    state.activeVisitId = id;
+    return visit;
+  }
+
   function startVisit(destination, { freePlay = false } = {}) {
-    return change(state => {
-      const target = destination ?? mapId(state);
-      if (!knownMap(target) || (state.activeRun && target !== state.activeRun.mapId)) return null;
-      const current = activeVisit(state, state.activeVisitId);
-      if (current && visitMap(current) === target && (state.activeRun || freePlay)) return current.id;
-      if (!state.activeRun && !freePlay) {
-        const definition = nextDefinition(target);
-        if (!definition) return null;
-        state.activeRun = snapshotRun(definition, state.visits.length, newId(), seasonKey(new Date()));
-      }
-      // Close an earlier free visit without moving its attempts into this quest.
-      if (current) current.closed = true;
-      if (!state.activeRun || target !== grove) state.version = 3;
-      const id = newId();
-      state.visits.push({ id, mapId: target, runId: state.activeRun?.id ?? null,
-        closed: false, resume: '#grove/' + id + '/welcome', attempts: [] });
-      state.activeVisitId = id;
-      return id;
-    });
+    return change(state => openVisit(state, destination ?? mapId(state), freePlay)?.id ?? null);
   }
 
   function setResume(visitId, hash) {
@@ -298,21 +320,83 @@
     });
   }
 
+  function openAttempt(state, visit, activityId, details, pending) {
+    const attempt = pending || {
+      id: newId(), activityId, landmarkId: catalog.byId[activityId].landmark.id,
+      name: '', completed: false, ...details
+    };
+    const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
+    if (destination) move(state, destination);
+    if (!pending) visit.attempts.push(attempt);
+    visit.resume = '#grove/' + visit.id + '/activity/' + attempt.id;
+    return attempt.id;
+  }
+
   function startAttempt(visitId, activityId, landmarkId, skillId, guided = false) {
     return change(state => {
       const visit = activeVisit(state, visitId);
       if (!visit || !activity(activityId) || catalog.byId[activityId].landmark.id !== landmarkId) return null;
-      const destination = maps[visitMap(visit)].placeForActivity(activityId);
-      if (destination) move(state, destination);
-      let attempt = guided && visit.attempts.find(item => item.guided && !item.completed && item.activityId === activityId);
-      if (!attempt) {
-        attempt = { id: newId(), activityId, landmarkId, name: '', completed: false };
-        if (skillId) attempt.skillId = skillId;
-        if (guided) attempt.guided = true;
-        visit.attempts.push(attempt);
+      const pending = guided && visit.attempts.find(item => item.guided && !item.completed && item.activityId === activityId);
+      const details = {};
+      if (skillId) details.skillId = skillId;
+      if (guided) details.guided = true;
+      return openAttempt(state, visit, activityId, details, pending);
+    });
+  }
+
+  // Opening the visit and choosing the attempt share a lock. Another tab might
+  // have started or advanced a quest while the invitation was on screen.
+  function startLevel(target, levelId, challengeId, origin, expectedRunId) {
+    return change(state => {
+      if ((state.activeRun?.id ?? null) !== expectedRunId || !levelOrigin(origin)) return null;
+      const level = catalog.levels.find(item => item.id === levelId && item.mapIds.includes(target));
+      const challenge = level?.challenges.find(item => item.id === challengeId);
+      if (!challenge || !activity(challenge.activityId) || !level.actions.includes(challenge.activityId)) return null;
+      const visit = openVisit(state, target, true);
+      if (!visit) return null;
+      const pending = visit.attempts.find(item => item.levelId === levelId && !item.completed);
+      const attemptId = openAttempt(state, visit, challenge.activityId, {
+        levelId, levelVersion: level.version, challengeId, origin, skillId: level.skillId, observations: []
+      }, pending);
+      return { visitId: visit.id, attemptId };
+    });
+  }
+
+  function levelFor(visit, attempt) {
+    return catalog.levels.find(item => item.id === attempt.levelId && item.version === attempt.levelVersion &&
+      item.skillId === attempt.skillId && item.mapIds.includes(visitMap(visit)));
+  }
+
+  function changeChallenge(visitId, attemptId, challengeId) {
+    return change(state => {
+      const visit = activeVisit(state, visitId);
+      const attempt = visit?.attempts.find(item => item.id === attemptId);
+      if (!attempt?.levelId || attempt.completed) return false;
+      const level = levelFor(visit, attempt);
+      const next = level?.challenges.find(item => item.id === challengeId);
+      if (!next || !activity(next.activityId) || !level.actions.includes(next.activityId)) return false;
+      attempt.challengeId = next.id;
+      attempt.activityId = next.activityId;
+      attempt.landmarkId = catalog.byId[next.activityId].landmark.id;
+      return true;
+    });
+  }
+
+  function observe(visitId, attemptId, cardId, status, note = '') {
+    return change(state => {
+      const visit = activeVisit(state, visitId);
+      const attempt = visit?.attempts.find(item => item.id === attemptId);
+      if (!attempt?.levelId || attempt.completed || !validNote(note) ||
+          (status !== null && !validStatus(status)) ||
+          !levelFor(visit, attempt)?.cards.some(card => card.id === cardId)) return false;
+      const items = attempt.observations;
+      const index = items.findIndex(item => item.cardId === cardId);
+      if (status === null) {
+        if (index >= 0) items.splice(index, 1);
+      } else {
+        items[index < 0 ? items.length : index] = { cardId, status, note };
       }
-      visit.resume = '#grove/' + visit.id + '/activity/' + attempt.id;
-      return attempt.id;
+      return true;
     });
   }
 
@@ -324,13 +408,23 @@
     });
   }
 
-  function confirm(visitId, attemptId, name) {
+  function confirm(visitId, attemptId, name, activityId) {
     return change(state => {
       const visit = state.visits.find(item => item.id === visitId);
       const attempt = visit?.attempts.find(item => item.id === attemptId);
       if (!attempt) return false;
+      if (attempt.levelId) {
+        if (!activity(activityId) || !levelFor(visit, attempt)?.actions.includes(activityId)) return false;
+      } else if (activityId !== undefined) return false;
       if (attempt.completed) return true;
       if (!activeVisit(state, visitId)) return false;
+      if (attempt.levelId) {
+        // The challenge suggests an action. Only the family's explicit choice
+        // determines the landmark and any newly satisfied task in this run.
+        attempt.activityId = activityId;
+        attempt.landmarkId = catalog.byId[activityId].landmark.id;
+        attempt.goalCredit = !!state.activeRun && quest(state).remaining.includes(activityId);
+      }
       const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
       if (destination) move(state, destination);
       if (typeof name === 'string') attempt.name = name;
@@ -453,6 +547,7 @@
   window.groveState = {
     key, backupKey, mapBackupKey, read, migrate, mapId, needsMigration: () => persistent && legacyRaw !== null,
     storageAvailable: () => persistent, setReady, startVisit, setResume,
-    startAttempt, nameAttempt, confirm, finish, progress, quest, celebrate, nextQuest, report, reward, suggestions, journey, travel
+    startAttempt, startLevel, changeChallenge, observe, nameAttempt, confirm, finish, progress, quest, celebrate,
+    nextQuest, report, reward, suggestions, journey, travel
   };
 })();

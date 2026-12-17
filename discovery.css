@@ -1,0 +1,94 @@
+/* Illustrated cards use the same ink and warm paper as the trail map. */
+.wd-picture {
+  display: block; width: 100%; aspect-ratio: 8 / 5; flex: none;
+  background: white no-repeat; background-size: 400% 500%; mix-blend-mode: multiply;
+}
+.wd-mystery {
+  display: grid; place-items: center; color: #7b5422;
+  font: italic bold 2rem/1 Georgia, serif;
+}
+.wd-entry, .wd-prompt, .wd-clue, .wd-challenge {
+  display: grid; grid-template-columns: minmax(60px, 23%) minmax(0, 1fr);
+  align-items: center; gap: 12px; color: var(--grove-ink);
+}
+.wd-entry, .wd-challenge, .wd-prompt, .wd-notebook, .wd-finish, .wd-result {
+  border: 1px solid var(--grove-line); border-radius: 16px;
+  padding: clamp(14px, 2.2vw, 24px); background: var(--grove-paper);
+}
+.wd-entry, .wd-prompt, .wd-notebook, .wd-finish, .wd-result, .wd-history, .wd-kit { margin: 14px 0; }
+.wd-entry {
+  grid-template-columns: minmax(50px, 90px) 1fr auto; padding: 12px; text-decoration: none;
+  background: linear-gradient(115deg, #fff8e7, #edf4e5);
+}
+.wd-entry strong, .wd-challenge strong { display: block; font: bold 1.28rem/1.14 Georgia, serif; }
+.wd-entry small { display: block; font-size: .91rem; margin-top: 4px; }
+.wd-entry > span:last-child { font: bold 1.9rem Georgia, serif; }
+.wd-entry:hover, .wd-challenge:hover, .wd-tile:hover, .wd-filter:hover, .wd-mark:hover {
+  border-color: var(--grove-green); background-color: #eff5e6;
+}
+.wd-entry:hover strong { text-decoration: underline; }
+.wd-invitation, .wd-prompt p { font: 1.26rem/1.42 Georgia, serif; margin: 0; }
+.wd-invitation { text-wrap: balance; margin: 16px 0; }
+.wd-prompt { grid-template-columns: clamp(62px, 14vw, 128px) 1fr; background: #fcf3da; }
+.wd-intro p, .wd-kit p, .wd-notebook p, .wd-challenge span, .wd-finish p { line-height: 1.46; }
+.wd-challenges, .wd-history, .wd-notebook {
+  display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px;
+}
+.wd-challenge, .wd-filter, .wd-tile, .wd-mark {
+  font: inherit; text-align: left; cursor: pointer; color: var(--grove-ink);
+}
+.wd-challenge { align-items: start; }
+.wd-challenge strong { margin-bottom: 7px; }
+.wd-challenge > span:not(.wd-picture) { font-size: .98rem; }
+.wd-challenge .wd-picture { align-self: center; }
+.wd-notebook { gap: clamp(14px, 3vw, 30px); }
+.wd-notebook p, .wd-finish p { margin: 6px 0 12px; }
+.wd-notebook > * { min-width: 0; }
+.wd-filters, .wd-marks { display: flex; flex-wrap: wrap; gap: 5px; }
+.wd-filter, .wd-tile, .wd-mark {
+  padding: 7px 10px; background: #fffefa; border: 1px solid #abbba7; border-radius: 9px;
+  font-weight: 650; font-size: .92rem; min-height: 44px; text-align: center;
+}
+.wd-filter[aria-pressed="true"], .wd-mark[aria-pressed="true"] {
+  background: var(--grove-green); color: white; border-color: var(--grove-green);
+}
+.wd-deck { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: 6px; margin-top: 10px; }
+.wd-tile { display: flex; flex-direction: column; align-items: center; position: relative; padding: 6px 3px; font-size: .84rem; }
+.wd-tile .wd-picture { max-width: 84px; margin-bottom: 4px; }
+.wd-tile[aria-pressed="true"] { background: #fff0c9; box-shadow: inset 0 0 0 2px #855b27; }
+.wd-tile.recorded::before {
+  content: "✓"; position: absolute; top: 2px; right: 2px;
+  padding: 2px 4px; border-radius: 50%; background: var(--grove-green); color: white;
+}
+.wd-editor { border-top: 4px solid #53765a; padding: 14px; border-radius: 7px 7px 12px 12px; background: #ecf2e6; }
+.wd-clue { grid-template-columns: 30% minmax(0, 1fr); }
+.wd-clue h3, .wd-notes h3 { font-size: 1.34rem; }
+.wd-mark { flex: 1 1 auto; }
+.wd-note[hidden] { display: none; }
+.wd-note:not([hidden]) { display: block; margin-top: 12px; }
+.wd-note label { font-size: 1rem; }
+.wd-note input { display: block; margin-top: 5px; width: 100%; padding: 9px; font: 400 1rem/1.4 system-ui, sans-serif; }
+.wd-note .gv-link { font-size: .9rem; }
+.wd-choices h2, .wd-clue h3, .wd-result h2 { margin-top: 0; }
+.wd-choices .gv-actions { margin: 0; gap: 0 18px; }
+.wd-choices .gv-link { font-size: .92rem; }
+.wd-finish, .wd-editor { scroll-margin-block: 12px; }
+.wd-notice { font-size: .95rem; font-weight: 650; color: #315a45; }
+.wd-records { list-style: none; padding: 0; margin: 8px 0; }
+.wd-records li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-top: 1px solid #d7dbc7; }
+.wd-records p { margin: 3px 0; }
+.wd-records .wd-picture { width: 54px; }
+.wd-finish { background: #f7f0db; }
+.wd-finish fieldset { margin: 0; padding: 0; min-width: 0; border: 0; }
+.wd-finish label { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; margin-right: 16px; cursor: pointer; }
+.wd-finish input { margin: 0; width: 20px; height: 20px; accent-color: var(--grove-green); }
+.wd-finish .gv-button:disabled { background: #646c64; border-color: #646c64; cursor: default; }
+@media (max-width: 760px) {
+  .wd-challenges, .wd-history, .wd-notebook { grid-template-columns: minmax(0,1fr); }
+  .wd-entry { grid-template-columns: 55px minmax(0,1fr) auto; gap: 6px; }
+  .wd-challenge { grid-template-columns: 20% minmax(0,1fr); gap: 9px; }
+  .wd-mark, .wd-filter { font-size: .86rem; padding-inline: 6px; }
+  .wd-prompt p { font-size: 1.1rem; }
+  .wd-editor { padding: 10px; }
+  .wd-finish label { display: flex; margin-right: 0; }
+}

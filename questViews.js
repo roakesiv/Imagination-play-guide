@@ -1,9 +1,11 @@
 // Connected views share the Grove's router, save and single award path.
 window.createQuestViews = function ({ screen, element, link, action, row, symbol, heading,
-  familyGems, choose, activityOption, mapScreen, pickThree, allActivities }) {
+  familyGems, choose, activityOption, mapScreen, pickThree, allActivities, pageLinks, path, updateSaveNotice }) {
   const state = window.groveState;
   const { groups, guides, byId, villageText } = window.groveCatalog;
   const { maps } = window.groveTrails;
+  const discovery = window.createDiscoveryViews({ screen, element, link, action, row, heading,
+    pageLinks, path, route, contextLine, context, updateSaveNotice });
 
   function route(view, map, skill) {
     return '#quests/' + view + '/' + map.id + (skill ? '/' + skill.id : '');
@@ -76,7 +78,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const choices = element('div', 'q-choices');
     for (const [title, hint, href, glyph] of [
       ['World Adventures', 'Explore River Valley and its two maps.', route('world', map), '⌖'],
-      ['Special Skill Quests', 'Listen, experiment or make a wish charm.', route('skills', map), '✦'],
+      ['Special Skill Quests', 'Discover wildlife, listen, experiment or make a wish charm.', route('skills', map), '✦'],
       ['Quick activities', 'Pick one of 15 activities or invent your own.', '#grove/activities', '☀']
     ]) {
       const entry = link('', href, 'q-choice');
@@ -114,6 +116,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       'You can begin here when you’re ready.' : 'Explore the map. Finish your current quest to start here.'));
     info.append(row(link(progress.preview ? 'Preview map' : 'Open map', route('map', map, skill), 'gv-button primary'),
       link('Special Skill Quests', route('skills', map, skill), 'gv-link')));
+    info.append(...discovery.links(map, 'world'));
     region.append(landscape, info);
     screen.append(region, element('p', 'q-footnote', 'A play map of River Valley. The village layout is a first sketch.'));
   }
@@ -157,6 +160,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
         }
         panel.append(options);
       }
+      panel.append(...discovery.links(map, 'map', selected));
       const guide = guides.find(item => selected.ids.includes(item.activityId));
       if (guide) panel.append(link('Special Skill Quest · ' + guide.title, route('skills', map, selected), 'gv-link'));
       area.append(panel);
@@ -177,6 +181,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       screen.append(element('p', 'q-context', 'This map is a preview. You can play these activities on your current map.'),
         link('Play on ' + maps[saved.activeRun.mapId].name, route('skills', maps[saved.activeRun.mapId], skill)));
     } else screen.append(contextLine(progress));
+    screen.append(...discovery.links(map, 'skills'));
     const list = element('div', 'q-guides');
     const first = guide => skill?.ids.includes(guide.activityId) ? 0 : 1;
     for (const guide of [...guides].sort((a, b) => first(a) - first(b))) {
@@ -221,6 +226,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const skill = groups.find(item => item.id === skillId);
     if (hash === 'quests') return hub(saved, context(saved));
     if (hash === 'quests/idea') return idea(context(saved));
+    if (discovery.render(hash, saved)) return;
     if (extra === undefined && (mapId === undefined || Object.hasOwn(maps, mapId)) &&
         (skillId === undefined || skill)) {
       const progress = context(saved, mapId);
@@ -233,5 +239,5 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     screen.append(heading('We can’t find this trail', 'Quests'), row(continueLink(saved), link('Back to Quests', '#quests')));
   }
 
-  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route };
+  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery };
 };
