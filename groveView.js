@@ -122,7 +122,7 @@
 
   function pageLinks(page, openLabel) {
     const group = element('div', 'gv-file');
-    const open = link(openLabel || page.title, page.file, 'book-open');
+    const open = link(openLabel || page.title, page.file + (page.page > 1 ? '#page=' + page.page : ''), 'book-open');
     if (openLabel) open.setAttribute('aria-label', openLabel + ' for ' + page.title);
     const download = link('Download', page.file, '');
     download.download = page.title + '.pdf';

@@ -30,6 +30,36 @@
   padding: clamp(16px, 2.6vw, 26px); border-radius: 18px; line-height: 1.45;
 }
 .pj-grid { align-items: start; }
+.pj-single { grid-template-columns: minmax(0, 42rem); }
+.pj-single .pj-title .pj-diagram { width: min(33%, 185px); }
+.pj-library {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 16px 20px; border-block: 1px solid var(--grove-line); background: #f5efda;
+}
+.pj-library .gv-subheading, .pj-library .gv-file { margin: 0; }
+.pj-library .gv-subheading + p { margin: 6px 0 0; max-width: 46ch; line-height: 1.4; }
+.pj-shelf {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 14px; margin: 16px 0;
+}
+.pj-volume {
+  --cover: #ebf4e9;
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 16px;
+  border: 1px solid var(--grove-line); border-radius: 6px 16px 16px 6px;
+  background: linear-gradient(90deg, #3b674d 5px, transparent 5px), var(--grove-paper);
+  color: var(--grove-ink); text-decoration: none;
+}
+.pj-volume:nth-child(3n+2) { --cover: #fff0d5; }
+.pj-volume:nth-child(3n) { --cover: #e2f0f4; }
+.pj-volume:hover, .pj-volume:focus-visible { border-color: var(--grove-green); background-color: #fff8e5; }
+.pj-volume .pj-diagram {
+  width: min(100%, 195px); align-self: center; background-color: var(--cover);
+  background-blend-mode: multiply; border-radius: 12px;
+}
+.pj-volume > span:last-child { display: flex; flex: 1; flex-direction: column; }
+.pj-volume strong { font: bold 1.32rem/1.14 Georgia, serif; text-wrap: balance; margin-bottom: 8px; }
+.pj-volume small { margin-top: auto; font-size: .92rem; line-height: 1.4; color: #495c44; }
+.pj-steps label strong { display: block; color: var(--grove-green); margin-bottom: 3px; }
 .pj-gather { border-block: 1px solid #d3ddca; margin-bottom: 14px; }
 .pj-gather summary { cursor: pointer; min-height: 44px; padding: 11px 0; font-weight: bold; color: var(--grove-green); }
 .pj-diagram {
@@ -82,6 +112,11 @@
   .pj-finish .gv-button { width: 100%; }
 }
 @media (max-width: 490px) {
+  .pj-library { padding: 12px; }
+  .pj-shelf { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .pj-volume { flex-direction: row; align-items: center; padding: 12px 10px 12px 15px; gap: 10px; }
+  .pj-volume .pj-diagram { width: 33%; }
+  .pj-volume strong { font-size: 1.18rem; margin-bottom: 5px; }
   .pj-title .pj-diagram { width: 28%; }
   .pj-steps label { grid-template-columns: auto 1fr; }
   .pj-steps .pj-diagram { grid-column: 2; width: min(100%, 180px); justify-self: center; }

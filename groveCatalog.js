@@ -469,6 +469,39 @@
     ])
   );
 
+  // Volumes organize the workshop without changing the identity of any saved project.
+  if (window.brickAdventures) {
+    const workshop = levels.find(level => level.id === 'lego-workshop');
+    const originals = workshop.projects;
+    const series = 'Grove Brick Adventures';
+    workshop.hint = 'Explore 10 volumes of Grove Brick Adventures and two bonus builds.';
+    workshop.book = sheet(series, 'All 10 volumes · 19 free builds · 20 pages · US Letter', 'grove-brick-adventures');
+    workshop.projects = [];
+    workshop.volumes = window.brickAdventures.map(({ number, title, filename, projects }) => {
+      const id = String(number);
+      const original = number === 1 ? 'listening-creek-owl' : number === 4 ? 'traveling-caravan' : null;
+      const items = originals.filter(project => project.id === original);
+      const count = items.length + projects.length;
+      const name = series + ' Vol. ' + number + ' – ' + title;
+      const pdf = sheet(name, 'Volume ' + number + ' · ' + count + (count === 1 ? ' page' : ' pages') + ' · US Letter', filename);
+      const rows = Math.ceil(projects.reduce((sum, p) => sum + p.steps.length, 0) / 3);
+      const art = { file: 'grove/' + filename + '.webp', columns: 3, rows };
+      let tile = 0;
+      for (const { help, ...project } of projects) {
+        const page = items.length + 1;
+        const ref = 'Volume ' + number + ' · Free build · Page ' + page + ' of ' + count;
+        items.push({ ...bricks, ...project, adult: bricks.adult + ' ' + help,
+          art, diagrams: project.steps.map(() => tile++), sheet: { ...pdf, ref, page } });
+      }
+      workshop.projects.push(...items.map(project => ({ ...project, volumeId: id })));
+      return { id, title, sheet: pdf };
+    });
+    workshop.volumes.push({ id: 'bonus', title: 'Bonus builds' });
+    for (const project of originals) {
+      if (!workshop.projects.some(item => item.id === project.id)) workshop.projects.push({ ...project, volumeId: 'bonus' });
+    }
+  }
+
   const byId = Object.fromEntries(activities.map(activity => [activity.id, activity]));
   window.groveCatalog = { originalQuests, quests, groups, guides, levels, villageText, activities, byId, starter, keepsake, winterRecord };
 })();
