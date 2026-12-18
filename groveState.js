@@ -12,13 +12,8 @@
   let persistent = true;
   let useLocks = !!window.navigator?.locks;
 
-  function seasonKey(date) {
-    // The season year is the year it began. January belongs to the previous November.
-    const month = date.getMonth();
-    const season = month === 0 || month >= 10 ? 'winter' :
-      month < 4 ? 'spring' : month < 7 ? 'summer' : 'autumn';
-    return season + '-' + (date.getFullYear() - (month === 0 ? 1 : 0));
-  }
+  const seasons = window.groveSeasons;
+  const calendar = () => seasons.calendar(new Date());
 
   function snapshotRun(definition, startVisit, id, season) {
     const { title, intro, ending, tasks } = definition;
@@ -29,10 +24,30 @@
     };
   }
 
-  function nextDefinition(destination, previousId) {
-    if (destination !== grove) return catalog.quests.find(story => story.mapId === destination);
-    const id = previousId === 'cozy-clearing' ? 'winter-parade' : 'cozy-clearing';
-    return catalog.quests.find(story => story.id === id) ?? originalQuests.find(story => story.id === id);
+  function nextDefinition(destination, previousId, replay = false) {
+    const choices = catalog.quests.filter(story => story.mapId === destination);
+    const index = choices.findIndex(story => story.id === previousId);
+    if (replay) return choices[index];
+    return choices[(index + 1) % choices.length];
+  }
+
+  function nextStory(saved, destination, seasonKey, replay = false) {
+    if (!calendar().keys.includes(seasonKey) || !knownMap(destination)) return null;
+    return seasons.story(nextDefinition(destination, saved.activeRun?.questId, replay), seasonKey);
+  }
+
+  function visitSeason(saved, visit) {
+    if (!visit) return null;
+    if (visit.runId === null) return visit.seasonKey ?? null;
+    if (visit.runId) {
+      if (saved.activeRun?.id === visit.runId) return saved.activeRun.seasonKey;
+      return saved.questHistory?.find(item => item.run?.id === visit.runId)?.run.seasonKey ?? null;
+    }
+    // Pre-run visits use the original boundaries. Never relabel them with today's season.
+    const index = saved.visits.findIndex(item => item.id === visit.id);
+    if (index < 0) return null;
+    const past = saved.questHistory?.find(item => item.endVisit > index);
+    return (past ? past.run : saved.activeRun)?.seasonKey ?? 'winter-2026';
   }
 
   function legacyRun(saved) {
@@ -275,14 +290,14 @@
     });
   }
 
-  function openVisit(state, target, freePlay) {
+  function openVisit(state, target, freePlay, seasonKey = calendar().current) {
     if (!knownMap(target) || (state.activeRun && target !== state.activeRun.mapId)) return null;
     const current = activeVisit(state, state.activeVisitId);
     if (current && visitMap(current) === target && (state.activeRun || freePlay)) return current;
     if (!state.activeRun && !freePlay) {
-      const definition = nextDefinition(target);
+      const definition = nextStory(state, target, seasonKey);
       if (!definition) return null;
-      state.activeRun = snapshotRun(definition, state.visits.length, newId(), seasonKey(new Date()));
+      state.activeRun = snapshotRun(definition, state.visits.length, newId(), seasonKey);
     }
     // Close an earlier free visit without moving its attempts into this quest.
     if (current) current.closed = true;
@@ -290,13 +305,17 @@
     const id = newId();
     const visit = { id, mapId: target, runId: state.activeRun?.id ?? null,
       closed: false, resume: '#grove/' + id + '/welcome', attempts: [] };
+    if (!state.activeRun) visit.seasonKey = calendar().keys.includes(seasonKey) ? seasonKey : calendar().current;
     state.visits.push(visit);
     state.activeVisitId = id;
     return visit;
   }
 
-  function startVisit(destination, { freePlay = false } = {}) {
-    return change(state => openVisit(state, destination ?? mapId(state), freePlay)?.id ?? null);
+  function startVisit(destination, { freePlay = false, seasonKey, expectedRunId } = {}) {
+    return change(state => {
+      if (expectedRunId !== undefined && (state.activeRun?.id ?? null) !== expectedRunId) return null;
+      return openVisit(state, destination ?? mapId(state), freePlay, seasonKey)?.id ?? null;
+    });
   }
 
   function setResume(visitId, hash) {
@@ -383,14 +402,14 @@
 
   // Opening the visit and choosing the attempt share a lock. Another tab might
   // have started or advanced a quest while the invitation was on screen.
-  function startLevel(target, levelId, challengeId, origin, expectedRunId) {
+  function startLevel(target, levelId, challengeId, origin, expectedRunId, seasonKey) {
     return change(state => {
       if ((state.activeRun?.id ?? null) !== expectedRunId || !levelOrigin(origin)) return null;
       const level = catalog.levels.find(item => item.view === 'discovery' &&
         item.id === levelId && item.mapIds.includes(target));
       const challenge = level?.challenges.find(item => item.id === challengeId);
       if (!challenge || !activity(challenge.activityId) || !level.actions.includes(challenge.activityId)) return null;
-      const visit = openVisit(state, target, true);
+      const visit = openVisit(state, target, true, seasonKey);
       if (!visit) return null;
       const pending = visit.attempts.find(item => item.levelId === levelId && !item.completed);
       const attemptId = openAttempt(state, visit, challenge.activityId, {
@@ -472,7 +491,7 @@
     return level.projects.find(item => item.id === draft.projectId && activity(item.activityId));
   }
 
-  function startProject(target, levelId, projectId, skillId, origin, expectedRunId, previousId = null) {
+  function startProject(target, levelId, projectId, skillId, origin, expectedRunId, previousId = null, seasonKey) {
     return change(state => {
       if ((state.activeRun?.id ?? null) !== expectedRunId || !levelOrigin(origin)) return null;
       const level = projectLevel(target, levelId, skillId);
@@ -483,7 +502,7 @@
       // Concurrent replays of the same result share the newly opened project.
       if ((!draft || previousId !== null) && previousId !== (latest?.attempt.id ?? null)) return null;
       if (draft && (draft.levelVersion !== level.version || !level.skillIds.includes(draft.skillId))) return null;
-      const visit = openVisit(state, target, true);
+      const visit = openVisit(state, target, true, seasonKey);
       if (!visit) return null;
       const current = draft ?? {
         id: newId(), levelId, levelVersion: level.version, projectId, runId: expectedRunId,
@@ -621,11 +640,13 @@
 
   // Preview the first adventure without opening a quest or writing a visit.
   // Each task is one fixed qualifying activity ID in both original recipes.
-  function quest(saved, target = mapId(saved)) {
+  function quest(saved, target = mapId(saved), selection) {
     if (!knownMap(target)) return null;
     const active = saved.version === 1 ? legacyRun(saved) : saved.activeRun;
     const run = active?.mapId === target ? active : null;
-    const story = run ? run.story : nextDefinition(target);
+    const dates = calendar();
+    const seasonKey = run?.seasonKey ?? (dates.keys.includes(selection) ? selection : dates.current);
+    const story = run ? run.story : seasons.story(nextDefinition(target), seasonKey);
     if (!story) return null;
     const goal = run ? run.goal : story.goal;
     const visits = run ? saved.visits.slice(run.startVisit).filter(visit =>
@@ -633,7 +654,7 @@
     const { total, counts, landmarks } = progress({ visits }, undefined, target, false);
     const remaining = story.tasks.filter(id => !counts[id]);
     return {
-      story, mapId: target, runId: run?.id ?? null, number: (saved.questHistory?.length ?? 0) + 1,
+      story, seasonKey, mapId: target, runId: run?.id ?? null, number: (saved.questHistory?.length ?? 0) + 1,
       gems: total, goal, landmarks, remaining,
       complete: total >= goal && remaining.length === 0
     };
@@ -652,11 +673,13 @@
     });
   }
 
-  function nextQuest(number, runId = read().activeRun?.id, destination = grove) {
+  function nextQuest(number, runId = read().activeRun?.id, destination = grove,
+    { seasonKey = calendar().current, replay = false } = {}) {
     return change(saved => {
       const current = quest(saved);
       if (!canAdvance(current, number, runId) || !knownMap(destination)) return false;
-      const definition = nextDefinition(destination, saved.activeRun.questId);
+      if (typeof replay !== 'boolean' || (replay && destination !== saved.activeRun.mapId)) return false;
+      const definition = nextStory(saved, destination, seasonKey, replay);
       if (!definition) return false;
       const visit = activeVisit(saved, saved.activeVisitId);
       if (visit) visit.closed = true;
@@ -666,7 +689,7 @@
         title: current.story.title, gems: current.gems, endVisit: saved.visits.length, run: saved.activeRun
       });
       if (destination !== grove) saved.version = 3;
-      saved.activeRun = snapshotRun(definition, saved.visits.length, newId(), seasonKey(new Date()));
+      saved.activeRun = snapshotRun(definition, saved.visits.length, newId(), seasonKey);
       return true;
     });
   }
@@ -702,6 +725,6 @@
     storageAvailable: () => persistent, setReady, startVisit, setResume,
     startAttempt, startLevel, changeChallenge, observe, nameAttempt, confirm, finish, progress, quest, celebrate,
     projectStatus, startProject, setProjectStep, finishProject, allAttempts,
-    nextQuest, report, reward, suggestions, journey, travel
+    calendar, nextStory, visitSeason, nextQuest, report, reward, suggestions, journey, travel
   };
 })();

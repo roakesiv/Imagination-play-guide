@@ -238,6 +238,14 @@
     tasks: ['kindness', 'read', 'clean-up', 'listen', 'art', 'build']
   });
 
+  quests.push({
+    id: 'village-market', version: 1, mapId: 'river-village', goal: 10,
+    title: 'Market Day',
+    intro: 'Can you help us make a stall and draw a sign for the market?',
+    ending: 'Your sign brings everyone together in the square.',
+    tasks: ['kindness', 'winter-walk', 'art', 'learn', 'build', 'clean-up']
+  });
+
   // Same actions and discoveries, with invitations that fit the second map.
   const villageText = {
     'pine-cone': { invitation: 'Will you paint a pine cone for the village? Choose a color or a symbol for your family wish.' },
@@ -254,9 +262,9 @@
   function challenge(id, title, cardId, prompt, activityId = 'winter-walk') {
     return { id, title, cardId, prompt, activityId };
   }
-  const levels = [{
+  const winterWildlife = {
     id: 'winter-wildlife', version: 1, view: 'discovery', title: 'Winter Wildlife Discovery',
-    skillId: 'nature', mapIds: ['amor-grove', 'river-village'], seasons: ['winter'],
+    guideId: 'local-wildlife', skillId: 'nature', mapIds: ['amor-grove', 'river-village'], seasons: ['winter'],
     invitation: 'Can you find a clue about who lives near us? Even a rustle in the leaves is a good mystery.',
     sheet: fieldKit, art: 'grove/winter-wildlife.webp',
     actions: ['winter-walk', 'listen'],
@@ -292,6 +300,25 @@
       card('monarch', 'Animals', 'Monarch butterfly', 'Look for orange wings with dark lines and white spots. Watch quietly from the trail.', 18),
       card('mystery', 'Clues', 'Mystery clue', 'A shadow, a strange sound, a quiet moment… What did you notice? A name is optional.')
     ]
+  };
+
+  // A smaller outing can use the very same field cards, map actions and family notebook.
+  const windowCards = ['hummingbird', 'scrub-jay', 'live-oak', 'grass', 'snail', 'monarch', 'mystery'];
+  const levels = [winterWildlife, {
+    id: 'window-wildlife', version: 1, view: 'discovery', title: 'Window Wildlife',
+    guideId: winterWildlife.guideId, skillId: 'nature', mapIds: ['amor-grove', 'river-village'],
+    seasons: ['spring', 'summer', 'autumn'],
+    invitation: 'Let’s pick a tiny patch of the world outside our window. What can we see or hear in the time it takes to count to ten?',
+    art: winterWildlife.art, actions: ['winter-walk', 'listen'],
+    actionLabels: { 'winter-walk': 'We looked for signs of nature', listen: 'We listened for sounds' },
+    featured: { spring: 'flower-watch', summer: 'shadow-dance', autumn: 'leaf-shapes' },
+    challenges: [
+      challenge('flower-watch', 'A tiny visitor', 'hummingbird', 'Find a flower, a bud or a branch. Watch for ten counts. Who came to visit? If nobody came, pretend to be a hummingbird.'),
+      challenge('bird-echo', 'Echo a bird', 'scrub-jay', 'Listen for a bird. Tap the rhythm of its call on your knee. If the birds are quiet, try another sound you hear.', 'listen'),
+      challenge('leaf-shapes', 'Leaf twins', 'live-oak', 'Trace a leaf in the air. Can you spot another leaf with the same shape? Try a blade of grass or a twig, too.'),
+      challenge('shadow-dance', 'Shadow dance', 'mystery', 'Look for a shadow. Does it wiggle or stay still? If clouds hide the shadows, copy the way a branch or a cloud moves.')
+    ],
+    cards: winterWildlife.cards.filter(item => windowCards.includes(item.id))
   }];
 
   // Different doors can share a collection. A project's action determines task credit.

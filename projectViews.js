@@ -44,7 +44,7 @@ window.createProjectViews = function ({ screen, element, link, action, row, symb
     const button = action(verb, async () => {
       const previous = draft ? null : latest?.attempt.id;
       const result = await state.startProject(progress.map.id, level.id, project.id, skillId,
-        origin, progress.quest.runId, previous);
+        origin, progress.quest.runId, previous, progress.quest.seasonKey);
       return result ? path(result.visitId, 'project', result.attemptId) : '#quests';
     });
     button.setAttribute('aria-label', verb + ' · ' + project.title);
@@ -307,5 +307,5 @@ window.createProjectViews = function ({ screen, element, link, action, row, symb
     screen.append(panel);
   }
 
-  return { links, paused, render, session, reward };
+  return { links, paused, render, session, reward, start, address, picture };
 };

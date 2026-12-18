@@ -94,16 +94,73 @@
     }
   }
 
-  function create({map: trails = window.groveTrails, journey, progress, landmarkPicture, highlight, onTravel, onArrive}) {
+  const borders = {
+    winter: { description: 'Warm lights nestle in winter greenery.', leaf: '#23614e', vein: '#9fc89d' },
+    spring: { description: 'Pink and white spring flowers frame the paths.', leaf: '#5e962e', vein: '#d6ec77' },
+    summer: { description: 'Golden summer flowers frame the paths.', leaf: '#40733b', vein: '#bdd875' },
+    autumn: { description: 'Copper leaves and acorns frame the autumn paths.', leaf: '#c75f26', vein: '#ffbf5a' }
+  };
+
+  // One botanical corner, repeated at the paper edges below all routes and discoveries.
+  function seasonalBorder(season) {
+    const { leaf, vein } = borders[season];
+    const border = ink('svg', {class: 'gt-border', viewBox: '0 0 200 250', 'aria-hidden': 'true', focusable: 'false'});
+    const sprig = ink('g', {'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
+    sprig.append(ink('path', {d: 'M-1 40 Q6 8 17 7 Q29 3 58 -1', fill: 'none', stroke: '#69431e', 'stroke-width': 1.5}));
+    const winter = season === 'winter';
+    const shape = winter ? 'M0 0 L4 -4 L4 -2 L11 -4 L8 -1 L16 0 L8 1 L11 4 L4 2 L4 4 Z'
+      : 'M0 0 Q4 -7 14 0 Q5 7 0 0';
+    for (const [x, y, angle] of [[1,34,-52],[4,24,-100],[6,18,-23],[9,12,-125],[14,8,29],
+      [22,6,-53],[27,5,31],[34,4,-24],[40,2,16],[49,1,4]]) {
+      const stem = ink('g', {transform: 'translate(' + x + ' ' + y + ') rotate(' + angle + ')'});
+      stem.append(ink('path', {d: shape, fill: leaf, stroke: '#443e23', 'stroke-width': .45}),
+        ink('path', {d: 'M1 0 H10', stroke: vein, 'stroke-width': .65}));
+      sprig.append(stem);
+    }
+    for (const [x,y,size] of [[6,23,.8], [15,8,1], [36,6,.75], [49,3,.52]]) {
+      const bud = ink('g', {transform: 'translate(' + x + ' ' + y + ') scale(' + size + ')'});
+      if (winter) {
+        bud.append(ink('circle', {r: 6, fill: '#ffdc71', opacity: .32}),
+          ink('circle', {r: 3.5, fill: '#ffc14f'}),
+          ink('path', {d: 'M0 -5 Q.7 -.7 4 0 Q.7 .7 0 5 Q-.7 .7 -4 0 Q-.7 -.7 0 -5', fill: '#fffbe1'}));
+      } else if (season === 'autumn') {
+        bud.append(ink('path', {d: 'M-3 0 Q-3 5 0 6 Q3 5 3 0 Z', fill: '#f8b54d', stroke: '#703813', 'stroke-width': .6}),
+          ink('path', {d: 'M-4 0 Q0 -7 4 0 Q0 2 -4 0', fill: '#724129'}));
+      } else {
+        const spring = season === 'spring';
+        const petals = spring ? 5 : 8;
+        for (let i = 0; i < petals; i++) {
+          bud.append(ink('ellipse', {cx: 0, cy: -3.2, rx: spring ? 2.45 : 1.65, ry: 3.5,
+            transform: 'rotate(' + i * 360 / petals + ')', fill: spring ? '#fff0f1' : '#ffd83e',
+            stroke: spring ? '#dc7890' : '#dd751e', 'stroke-width': .5}));
+        }
+        bud.append(ink('circle', {r: 2.15, fill: spring ? '#ffae37' : '#9c5424'}));
+      }
+      sprig.append(bud);
+    }
+    for (const transform of ['scale(.95)', 'translate(200 0) scale(-.76 .76)',
+      'translate(0 250) scale(.85 -.85)', 'translate(200 250) scale(-1.08)']) {
+      const corner = sprig.cloneNode(true);
+      corner.setAttribute('transform', transform);
+      border.append(corner);
+    }
+    return border;
+  }
+
+  function create({map: trails = window.groveTrails, journey, progress, landmarkPicture, highlight, onTravel, onArrive,
+    season = progress.quest.seasonKey}) {
     const frame = make('figure', 'gt-map');
     frame.dataset.map = trails.id;
+    const name = String(season).split('-')[0];
+    const theme = Object.hasOwn(borders, name) ? name : 'winter';
+    frame.dataset.season = theme;
     const canvas = make('div', 'gt-terrain');
     const art = make('img', 'gt-country');
     art.src = trails.terrain;
-    art.alt = trails.description;
+    art.alt = trails.description + ' ' + borders[theme].description;
     art.width = 800;
     art.height = 1000;
-    canvas.append(art);
+    canvas.append(art, seasonalBorder(theme));
     const roads = ink('svg', {class: 'gt-roads', viewBox: '0 0 100 100', preserveAspectRatio: 'none',
       'aria-hidden': 'true', focusable: 'false'});
     canvas.append(roads);

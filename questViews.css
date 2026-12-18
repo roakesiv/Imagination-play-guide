@@ -6,6 +6,30 @@
 }
 .q-nav a, .q-stop-skill { text-decoration: none; }
 .q-nav a:hover, .q-stop-skill:hover { text-decoration: underline; }
+.q-season {
+  --sky: #e1efed;
+  display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center;
+  padding: 10px 14px; border-radius: 14px; background: var(--sky); color: var(--grove-ink);
+}
+.q-season[data-season="spring"] { --sky: #e7f1dc; }
+.q-season[data-season="summer"] { --sky: #ffedc0; }
+.q-season[data-season="autumn"] { --sky: #f9e2cf; }
+.q-season label { font-size: .95rem; font-weight: 700; }
+.q-season select {
+  color: var(--grove-ink); font: 600 1rem/1.25 system-ui, sans-serif;
+  background: var(--grove-paper); border: 1px solid #718b78; width: auto; max-width: 100%;
+  min-height: 44px; padding: 6px 10px; border-radius: 10px; margin: 0;
+}
+.q-season select:focus-visible { outline: 3px solid #115fb0; outline-offset: 3px; }
+.q-season > span { display: flex; gap: 5px 10px; flex-wrap: wrap; align-items: baseline; margin-left: auto; }
+.q-season strong { font: bold 1.17rem/1.2 Georgia, serif; }
+.q-season small { font-size: .9rem; }
+@media (max-width: 660px) {
+  .q-season { gap: 6px; padding: 10px; }
+  .q-season label { flex: 1 1 7rem; }
+  .q-season > span { margin: 0; flex-basis: 100%; }
+  .q-season select { padding-inline: 5px; }
+}
 .q-stop-skill { margin-right: 14px; }
 .q-stop-skill::after { content: ' ↗'; padding-inline-start: 4px; }
 .q-current, .q-region {

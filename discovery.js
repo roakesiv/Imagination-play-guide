@@ -29,16 +29,28 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     return art;
   }
 
-  function links(map, origin, skill) {
-    return levels.filter(level => level.view === 'discovery' && level.mapIds.includes(map.id) &&
-      (!skill || skill.id === level.skillId)).map(level => {
+  function links(map, origin, skill, season = window.groveSeasons.nameOf(state.quest(state.read(), map.id).seasonKey)) {
+    const entries = [];
+    const others = [];
+    for (const level of levels) {
+      if (level.view !== 'discovery' || !level.mapIds.includes(map.id) || (skill && skill.id !== level.skillId)) continue;
+      if (level.seasons && !level.seasons.includes(season)) {
+        if (origin === 'skills') others.push(link(level.title, address(level, map, origin), 'gv-link'));
+        continue;
+      }
       const entry = link('', address(level, map, origin), 'wd-entry');
       const copy = element('span');
       copy.append(element('strong', '', level.title), element('small', '',
         stop(level, map).name + ' · ' + (origin === 'skills' ? 'Explore by a window or on a walk' : 'Field guide')));
       entry.append(picture(level, cardFor(level, level.challenges[0].cardId)), copy, element('span', '', '›'));
-      return entry;
-    });
+      entries.push(entry);
+    }
+    if (others.length) {
+      const more = element('details', 'gv-notes');
+      more.append(element('summary', '', 'Explore other seasons'), row(...others));
+      entries.push(more);
+    }
+    return entries;
   }
 
   function returnLink(level, map, origin, visit) {
@@ -60,6 +72,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
   }
 
   function printKit(level) {
+    if (!level.sheet) return document.createDocumentFragment();
     const kit = element('section', 'gv-packet wd-kit');
     kit.append(element('h2', '', level.sheet.title),
       element('p', '', 'Optional print kit · Cards on pages 2–5 and 12, challenges on 6–7, field records on 8–9. Keep a drawing on page 9 for your Grimoire.'),
@@ -81,21 +94,34 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     return list;
   }
 
-  function collection(level, saved, map, origin, pending) {
+  function actionTitle(level, attempt, fallback = byId[attempt.activityId].title) {
+    // The original walk ID still earns the same task and landmark in every season.
+    return attempt.activityId === 'winter-walk' && !level.seasons?.includes('winter')
+      ? level.actionLabels[attempt.activityId] : fallback;
+  }
+
+  function collection(level, saved, map, origin) {
     screen.append(heading('Our field guide', level.title), navigation(level, map, origin, null, true),
-      element('p', 'gv-lede', 'Your family’s clues from both maps stay in this browser across adventures. Looking back adds no gems.'));
-    if (pending) screen.append(link('Resume discovery', path(saved.activeVisitId, 'activity', pending.id), 'gv-button primary'));
+      element('p', 'gv-lede', 'Clues from both maps and all seasons stay in this browser. Looking back adds no gems.'));
     const pages = element('div', 'wd-history');
     for (const visit of [...saved.visits].reverse()) {
       for (const attempt of [...visit.attempts].reverse()) {
-        if (attempt.levelId !== level.id || !attempt.observations.length) continue;
+        if (!attempt.levelId) continue;
+        const source = levelFor(attempt);
+        if (!source || (source.guideId || source.id) !== (level.guideId || level.id)) continue;
         const place = maps[visit.mapId || 'amor-grove'];
+        if (!visit.closed && !attempt.completed && place === map) {
+          screen.append(link('Resume discovery · ' + source.title, path(visit.id, 'activity', attempt.id), 'gv-button primary'));
+        }
+        if (!attempt.observations.length) continue;
         const page = element('article', 'q-panel');
-        const caption = attempt.completed ? byId[attempt.activityId].title :
-          visit.closed ? 'Notes only' : 'In progress';
-        page.append(element('p', 'gv-caption', place.name + ' · ' + stop(level, place).name),
-          element('h2', 'gv-subheading', challengeFor(level, attempt)?.title || level.title),
-          element('p', '', caption), observationList(level, attempt.observations));
+        const caption = attempt.completed ? actionTitle(source, attempt) : visit.closed ? 'Notes only' : 'In progress';
+        const season = state.visitSeason(saved, visit);
+        const location = [place.name, stop(source, place).name];
+        if (season) location.push(window.groveSeasons.label(season));
+        page.append(element('p', 'gv-caption', location.join(' · ')),
+          element('h2', 'gv-subheading', challengeFor(source, attempt)?.title || source.title),
+          element('p', '', caption), observationList(source, attempt.observations));
         pages.append(page);
       }
     }
@@ -126,7 +152,8 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
         screen.append(element('p', 'gv-notice', 'Choosing a challenge here will end free play on your other map. Your notes and gems stay with you.'));
       }
       const choices = element('div', 'wd-challenges');
-      for (const item of level.challenges) {
+      const rank = item => item.id === level.featured?.[progress.season] ? 0 : 1;
+      for (const item of [...level.challenges].sort((a, b) => rank(a) - rank(b))) {
         if (item.id === pending?.challengeId) continue;
         const button = action('', async () => {
           if (pending) {
@@ -134,7 +161,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
             selection = null;
             return changed ? path(saved.activeVisitId, 'activity', pending.id) : '#quests';
           }
-          const attempt = await state.startLevel(map.id, level.id, item.id, origin, quest.runId);
+          const attempt = await state.startLevel(map.id, level.id, item.id, origin, quest.runId, quest.seasonKey);
           return attempt ? path(attempt.visitId, 'activity', attempt.attemptId) : '#quests';
         }, 'wd-challenge');
         const copy = element('span');
@@ -156,7 +183,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     const current = saved.visits.find(item => item.id === saved.activeVisitId);
     const pending = current && (current.mapId || 'amor-grove') === mapId &&
       current.attempts.find(item => item.levelId === level.id && !item.completed);
-    if (view === 'collection') collection(level, saved, progress.map, origin, pending);
+    if (view === 'collection') collection(level, saved, progress.map, origin);
     else invitation(level, saved, progress, origin, pending);
     return true;
   }
@@ -347,7 +374,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     const { map, quest } = progress;
     const result = element('section', 'wd-result');
     result.append(element('h2', 'gv-subheading', challengeFor(level, attempt)?.title || level.title),
-      element('p', '', (attempt.goalCredit ? 'Quest task completed · ' : 'Activity · ') + byId[attempt.activityId].title));
+      element('p', '', (attempt.goalCredit ? 'Quest task completed · ' : 'Activity · ') + actionTitle(level, attempt)));
     if (attempt.observations.length) result.append(observationList(level, attempt.observations));
     result.append(row(returnLink(level, map, attempt.origin, visit),
       link('Our field guide', address(level, map, attempt.origin, 'collection'), 'gv-link'),
@@ -358,7 +385,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
 
   function reportLabel(attempt, title) {
     const level = levelFor(attempt);
-    return level ? (challengeFor(level, attempt)?.title || level.title) + ' · ' + title : title;
+    return level ? (challengeFor(level, attempt)?.title || level.title) + ' · ' + actionTitle(level, attempt, title) : title;
   }
 
   return { render, links, session, reward, reportLabel };

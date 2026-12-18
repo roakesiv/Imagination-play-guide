@@ -26,6 +26,11 @@ body[data-route="grove"] { min-height: 100vh; background-repeat: no-repeat; }
 .gv-quest summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: var(--grove-green); }
 .gv-quest p { margin: 6px 0; line-height: 1.4; }
 .gv-quest .gv-intro { margin: 10px 0 0; font: 1.1rem/1.4 Georgia, serif; }
+.gv-when { display: block; margin-top: 5px; font: 650 .92rem/1.35 system-ui, sans-serif; color: #45634c; }
+.gv-replay { padding-top: 8px; border-top: 1px solid #d7bf83; }
+.gv-replay .gv-actions { margin: 10px 0 0; }
+.gv-replay .q-season + p { margin: 12px 0 5px; font: bold 1.23rem/1.24 Georgia, serif; }
+.gv-quest .q-season + .gv-button { margin: 10px 0 0; }
 .gv-ending { margin-top: 12px; font: 1.2rem/1.35 Georgia, serif; }
 .gv-celebration {
   padding: 14px;

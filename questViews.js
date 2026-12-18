@@ -2,12 +2,49 @@
 window.createQuestViews = function ({ screen, element, link, action, row, symbol, heading,
   familyGems, choose, activityOption, mapScreen, pickThree, allActivities, pageLinks, path, updateSaveNotice }) {
   const state = window.groveState;
+  const seasons = window.groveSeasons;
   const { groups, guides, byId, villageText } = window.groveCatalog;
   const { maps } = window.groveTrails;
   const helpers = { screen, element, link, action, row, symbol, heading,
     pageLinks, path, route, contextLine, context, activityFor, updateSaveNotice };
   const discovery = window.createDiscoveryViews(helpers);
   const projects = window.createProjectViews(helpers);
+  const finder = window.createPlayFinder({ ...helpers, projects, choose });
+
+  // A preview belongs to this tab and this decision only. It cannot edit a run.
+  let selection;
+  function selectedKey(saved) {
+    const { current, keys } = state.calendar();
+    return selection && selection.after === saved.activeRun?.id && keys.includes(selection.key)
+      ? selection.key : current;
+  }
+
+  function seasonControl(saved, forNext = false) {
+    const key = selectedKey(saved);
+    const container = element('div', 'q-season');
+    container.dataset.season = seasons.nameOf(key);
+    const label = element('label', '', forNext ? 'Season for the next adventure' : 'Choose a season');
+    const select = element('select');
+    select.id = 'quest-season';
+    label.htmlFor = select.id;
+    const { current, keys } = state.calendar();
+    for (const value of keys) {
+      const option = element('option', '', seasons.label(value) + (value === current ? ' · Now' : ''));
+      option.value = value;
+      select.append(option);
+    }
+    select.value = key;
+    select.addEventListener('change', () => {
+      selection = { key: select.value, after: saved.activeRun?.id };
+      window.groveView.render(location.hash.slice(1), false);
+      document.getElementById('quest-season')?.focus({ preventScroll: true });
+    });
+    const chapter = seasons.chapters[seasons.nameOf(key)];
+    const copy = element('span');
+    copy.append(element('strong', '', chapter.theme), element('small', '', chapter.months));
+    container.append(label, select, copy);
+    return container;
+  }
 
   function route(view, map, skill) {
     return '#quests/' + view + '/' + map.id + (skill ? '/' + skill.id : '');
@@ -16,13 +53,20 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   function context(saved, mapId = state.mapId(saved)) {
     const progress = state.progress(saved, undefined, mapId);
     progress.map = maps[mapId];
-    progress.quest = state.quest(saved, mapId);
+    progress.quest = state.quest(saved, mapId, selectedKey(saved));
+    progress.season = seasons.nameOf(progress.quest.seasonKey);
     progress.preview = !!saved.activeRun && saved.activeRun.mapId !== mapId;
     return progress;
   }
 
-  function activityFor(map, id) {
-    return map.id === 'river-village' ? { ...byId[id], ...villageText[id] } : byId[id];
+  function activityFor(map, id, season) {
+    const card = map.id === 'river-village' ? { ...byId[id], ...villageText[id] } : byId[id];
+    if (id !== 'winter-walk' && id !== 'art') return card;
+    if (!season) {
+      const saved = state.read();
+      season = seasons.nameOf(saved.activeRun?.mapId === map.id ? saved.activeRun.seasonKey : selectedKey(saved));
+    }
+    return seasons.activity(card, season);
   }
 
   function resume(saved) {
@@ -50,7 +94,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
 
   function contextLine(progress) {
     const { map, quest } = progress;
-    return element('p', 'q-context', quest.runId ? 'Playing for ' + quest.story.title + ' · ' + map.name :
+    return element('p', 'q-context', quest.runId ? 'Playing for ' + quest.story.title + ' · ' + map.name + ' · ' + seasons.label(quest.seasonKey) :
       'Free play · Earn one family gem per activity. Your next quest starts fresh.');
   }
 
@@ -65,23 +109,24 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     top.append(heading('Quests', 'Play in Ninesia'), familyGems(progress.total));
     const card = element('section', 'q-current');
     const copy = element('div');
-    copy.append(element('p', 'gv-kicker', 'Adventure Quest · ' + map.name),
+    copy.append(element('p', 'gv-kicker', map.name + ' · ' + seasons.label(quest.seasonKey)),
       element('h2', '', quest.story.title), element('strong', '', tally(quest)));
     const remaining = quest.remaining.map(id => activityFor(map, id).title);
     copy.append(element('p', '', remaining.length ? 'Still to do — ' + remaining.join(' · ') :
       quest.complete ? 'Quest complete! Choose your next destination.' : 'All tasks done! Play any activity for more gems.'));
     const buttons = row(continueLink(saved));
-    if (saved.activeRun) buttons.append(link('Adventure Quest', '#grove', 'gv-link'));
+    if (saved.activeRun) buttons.append(link(quest.complete ? 'Replay or start another' : 'Adventure Quest', '#grove', 'gv-link'));
     copy.append(buttons);
     const art = element('img');
     art.src = map.terrain;
+    art.dataset.season = progress.season;
     art.alt = '';
     card.append(copy, art);
     const choices = element('div', 'q-choices');
     for (const [title, hint, href, glyph] of [
       ['World Adventures', 'Explore River Valley and its two maps.', route('world', map), '⌖'],
       ['Special Skill Quests', 'Discover wildlife, build with LEGO or try a holiday craft.', route('skills', map), '✦'],
-      ['Quick activities', 'Pick one of 15 activities or invent your own.', '#grove/activities', '☀']
+      ['Find an activity', 'Choose by time, supplies, place and age.', route('find', map), '☀']
     ]) {
       const entry = link('', href, 'q-choice');
       entry.append(symbol(glyph), element('strong', '', title), element('span', '', hint));
@@ -89,7 +134,8 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     }
     screen.append(top, card, choices);
     projects.paused(saved, progress);
-    const shortcuts = row(link('Prepare to play', '#grove/prep', 'gv-link'));
+    const shortcuts = row(link('Quick activities', '#grove/activities', 'gv-link'),
+      link('Prepare to play', '#grove/prep', 'gv-link'));
     if (!saved.activeRun && resume(saved)) shortcuts.prepend(link('Resume free play', resume(saved)));
     screen.append(shortcuts);
   }
@@ -113,13 +159,13 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const history = (saved.questHistory || []).filter(item => (item.run?.mapId || 'amor-grove') === map.id);
     info.append(element('p', 'gv-kicker', quest.runId ? 'Your adventure' : 'Destination'),
       element('h2', '', map.name), element('p', '', 'At ' + here.name + ' · Discoveries ' + progress.landmarks.length),
-      element('strong', '', quest.story.title), element('p', '', tally(quest)));
+      element('strong', '', quest.story.title), element('p', '', seasons.label(quest.seasonKey) + ' · ' + tally(quest)));
     if (history.length) info.append(element('p', '', 'Past adventures here · ' + history.length));
     if (progress.preview) info.append(element('p', '', state.quest(saved).complete ?
       'You can begin here when you’re ready.' : 'Explore the map. Finish your current quest to start here.'));
     info.append(row(link(progress.preview ? 'Preview map' : 'Open map', route('map', map, skill), 'gv-button primary'),
       link('Special Skill Quests', route('skills', map, skill), 'gv-link')));
-    info.append(...discovery.links(map, 'world'));
+    info.append(...discovery.links(map, 'world', null, progress.season));
     region.append(landscape, info);
     screen.append(region, element('p', 'q-footnote', 'A play map of River Valley. The village layout is a first sketch.'));
     screen.append(...projects.links(map, 'world', [], skill));
@@ -164,7 +210,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
         }
         panel.append(options);
       }
-      panel.append(...discovery.links(map, 'map', selected), ...projects.links(map, 'map', [selected]));
+      panel.append(...discovery.links(map, 'map', selected, progress.season), ...projects.links(map, 'map', [selected]));
       const guide = guides.find(item => selected.ids.includes(item.activityId));
       if (guide) panel.append(link('Special Skill Quest · ' + guide.title, route('skills', map, selected), 'gv-link'));
       area.append(panel);
@@ -185,7 +231,8 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       screen.append(element('p', 'q-context', 'This map is a preview. You can play these activities on your current map.'),
         link('Play on ' + maps[saved.activeRun.mapId].name, route('skills', maps[saved.activeRun.mapId], skill)));
     } else screen.append(contextLine(progress));
-    screen.append(...discovery.links(map, 'skills'), ...projects.links(map, 'skills', [], skill));
+    screen.append(link('Find an activity', route('find', map), 'gv-link'),
+      ...discovery.links(map, 'skills', null, progress.season), ...projects.links(map, 'skills', [], skill));
     const list = element('div', 'q-guides');
     const first = guide => skill?.ids.includes(guide.activityId) ? 0 : 1;
     for (const guide of [...guides].sort((a, b) => first(a) - first(b))) {
@@ -230,7 +277,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const skill = groups.find(item => item.id === skillId);
     if (hash === 'quests') return hub(saved, context(saved));
     if (hash === 'quests/idea') return idea(context(saved));
-    if (discovery.render(hash, saved) || projects.render(hash, saved)) return;
+    if (finder.render(hash, saved) || discovery.render(hash, saved) || projects.render(hash, saved)) return;
     if (extra === undefined && (mapId === undefined || Object.hasOwn(maps, mapId)) &&
         (skillId === undefined || skill)) {
       const progress = context(saved, mapId);
@@ -243,5 +290,6 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     screen.append(heading('We can’t find this trail', 'Quests'), row(continueLink(saved), link('Back to Quests', '#quests')));
   }
 
-  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects };
+  return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects,
+    selectedKey, seasonControl };
 };

@@ -27,7 +27,7 @@
   border-radius: inherit;
   pointer-events: none;
 }
-.gt-country, .gt-roads {
+.gt-country, .gt-border, .gt-roads {
   display: block;
   position: absolute;
   inset: 0;
@@ -36,6 +36,24 @@
   pointer-events: none;
 }
 .gt-country { object-fit: fill; }
+/* Change only the painting. Preserve the signs, player and permanent landmark colors. */
+.gt-map[data-season="winter"] .gt-country, .q-current > img[data-season="winter"] {
+  filter: hue-rotate(33deg) saturate(.77) brightness(.96);
+}
+.gt-map[data-season="spring"] .gt-country, .q-current > img[data-season="spring"] {
+  filter: hue-rotate(11deg) saturate(1.1) brightness(1.06);
+}
+.gt-map[data-season="summer"] .gt-country, .q-current > img[data-season="summer"] {
+  filter: sepia(.13) saturate(1.12) brightness(1.04);
+}
+.gt-map[data-season="autumn"] .gt-country, .q-current > img[data-season="autumn"] {
+  filter: hue-rotate(-26deg) sepia(.15) saturate(1.17);
+}
+.gt-border { background: radial-gradient(ellipse, transparent 57%, #20371c4a 100%); }
+.gt-map[data-season="winter"] .gt-border {
+  background: radial-gradient(ellipse, #ffe69312 25%, #3b81b441 75%, #1537569c 100%);
+}
+.gt-border > g { filter: drop-shadow(0 1px .75px #30341880); }
 .gt-roads { z-index: 1; }
 .gt-trail path {
   fill: none;
