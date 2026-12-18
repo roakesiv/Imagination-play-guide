@@ -3,6 +3,7 @@
   const chapters = {
     winter: {
       name: 'Winter', theme: 'Light & Wonder', months: 'Nov–Jan',
+      memory: 'What made you light up on this winter visit?',
       picks: ['listen', 'kindness', 'read'],
       clue: 'Can you find a glint of light on a leaf, a window or the ground?',
       grove: 'Will you help me find little lights in the mist below Islay Hill?',
@@ -18,6 +19,7 @@
     },
     spring: {
       name: 'Spring', theme: 'Awakening & Growth', months: 'Feb–Apr',
+      memory: 'Which little idea from our spring visit would you like to grow?',
       picks: ['winter-walk', 'art', 'listen'],
       clue: 'Can you find a tiny leaf, a bright flower or a new sound by a window?',
       grove: 'A little green shoot is peeking through the gate. What could help it grow?',
@@ -33,6 +35,7 @@
     },
     summer: {
       name: 'Summer', theme: 'Sun & Adventure', months: 'May–Jul',
+      memory: 'Who would you bring along on this summer adventure next time?',
       picks: ['water-drop', 'build', 'read'],
       clue: 'Look for a patch of shade. What shape does it make?',
       grove: 'The hills look golden today. Where could we make a shady hideaway?',
@@ -48,6 +51,7 @@
     },
     autumn: {
       name: 'Autumn', theme: 'Harvest & Mystery', months: 'Aug–Oct',
+      memory: 'What tiny treasure or mystery do you remember from our autumn visit?',
       picks: ['learn', 'read', 'art'],
       clue: 'Find two different leaf shapes. Which one would make a good hiding place?',
       grove: 'A mysterious basket has appeared at the gate. Who might have left it?',
@@ -72,9 +76,9 @@
     return { keys, current: keys[Math.floor(((month + 2) % 12) / 3)] };
   }
 
-  function nameOf(key) {
+  function nameOf(key, fallback = 'winter') {
     const name = typeof key === 'string' && key.split('-')[0];
-    return names.includes(name) ? name : 'winter';
+    return names.includes(name) ? name : fallback;
   }
 
   function label(key) {

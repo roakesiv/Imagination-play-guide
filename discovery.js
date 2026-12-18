@@ -8,7 +8,7 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
   // A storage event can redraw this screen while a family types in another card.
   // Keep selection local to this tab. Shared notes live only on the attempt.
   let selection;
-  const levelFor = attempt => levels.find(level => level.id === attempt.levelId);
+  const levelFor = attempt => levels.find(level => level.view === 'discovery' && level.id === attempt.levelId);
   const cardFor = (level, id) => level.cards.find(card => card.id === id);
   const challengeFor = (level, attempt) => level.challenges.find(item => item.id === attempt.challengeId);
   const stop = (level, map) => map.byId[map.skillPlaces[level.skillId]];
@@ -385,8 +385,29 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
 
   function reportLabel(attempt, title) {
     const level = levelFor(attempt);
-    return level ? (challengeFor(level, attempt)?.title || level.title) + ' · ' + actionTitle(level, attempt, title) : title;
+    return level ? (challengeFor(level, attempt)?.title || level.title) + ' · ' + actionTitle(level, attempt) : title;
   }
 
-  return { render, links, session, reward, reportLabel };
+  function reportNotes(visit, map) {
+    const notes = element('details', 'gv-notes');
+    const guide = visit.attempts.find(attempt => attempt.levelId && levelFor(attempt));
+    for (const attempt of visit.attempts) {
+      if (!attempt.observations?.length) continue;
+      const level = levelFor(attempt);
+      const title = level && challengeFor(level, attempt)?.title;
+      notes.append(element('h3', '', title || 'Wildlife clues'),
+        observationList(level || { cards: [] }, attempt.observations));
+    }
+    if (notes.childElementCount) {
+      notes.prepend(element('summary', '', 'Wildlife notes from this visit'));
+      screen.append(notes);
+    }
+    if (guide) {
+      const level = levelFor(guide);
+      screen.append(row(link('Our field guide', address(level, map, guide.origin, 'collection'), 'gv-link'),
+        link(level.title, address(level, map, guide.origin), 'gv-link')));
+    }
+  }
+
+  return { render, links, session, reward, reportLabel, reportNotes };
 };

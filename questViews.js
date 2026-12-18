@@ -106,7 +106,12 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   function hub(saved, progress) {
     const { map, quest } = progress;
     const top = element('div', 'gv-journey-header');
-    top.append(heading('Quests', 'Play in Ninesia'), familyGems(progress.total));
+    const record = element('div', 'q-record');
+    const history = element('nav', 'q-record-links');
+    history.setAttribute('aria-label', 'Look back');
+    history.append(link('Recent visits', '#quests/visits', 'gv-link'), link('Family memories', '#quests/memories', 'gv-link'));
+    record.append(familyGems(progress.total), history);
+    top.append(heading('Quests', 'Play in Ninesia'), record);
     const card = element('section', 'q-current');
     const copy = element('div');
     copy.append(element('p', 'gv-kicker', map.name + ' · ' + seasons.label(quest.seasonKey)),
@@ -291,5 +296,5 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   }
 
   return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects,
-    selectedKey, seasonControl };
+    selectedKey, seasonControl, resume, continueLink };
 };

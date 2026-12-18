@@ -4,6 +4,7 @@
   const catalog = window.groveCatalog;
   const { originalQuests } = catalog;
   const key = 'islayQuest.amorGrove.v1';
+  const memoryKey = 'islayQuest.memories.v1';
   const backupKey = key + '.beforeQuestRuns';
   const mapBackupKey = key + '.beforeQuestMaps';
   const empty = JSON.stringify({ version: 2, readyIds: [], activeVisitId: null, activeRun: null, visits: [] });
@@ -178,6 +179,7 @@
             (attempt.guided !== undefined && typeof attempt.guided !== 'boolean') ||
             !validLevelAttempt(attempt) ||
             (attempt.name != null && typeof attempt.name !== 'string') ||
+            (attempt.memoryId !== undefined && (!nonempty(attempt.memoryId) || attempt.activityId !== 'custom')) ||
             (attempt.order != null && !positive(attempt.order))) return false;
         if (attempt.project !== undefined) {
           const project = attempt.project;
@@ -230,8 +232,21 @@
     else if (backup !== raw) throw new Error('Different grove backup already present');
   }
 
-  async function change(edit) {
-    function commit() {
+  // Share one lock so editing a memory and starting play from it cannot race.
+  async function locked(commit) {
+    if (useLocks) {
+      try {
+        return await window.navigator.locks.request(key, commit);
+      } catch (error) {
+        if (error.name !== 'SecurityError' && error.name !== 'InvalidStateError') throw error;
+        useLocks = false;
+      }
+    }
+    return commit();
+  }
+
+  function change(edit) {
+    return locked(() => {
       // Re-read inside the lock so another tab's confirmation or visit closure wins.
       const state = read();
       const version = state.version;
@@ -253,16 +268,7 @@
       }
       legacyRaw = null;
       return result;
-    }
-    if (useLocks && persistent) {
-      try {
-        return await window.navigator.locks.request(key, commit);
-      } catch (error) {
-        if (error.name !== 'SecurityError' && error.name !== 'InvalidStateError') throw error;
-        useLocks = false;
-      }
-    }
-    return commit();
+    });
   }
 
   // Plain reads only project the upgrade. Entering the Grove or editing a
@@ -275,6 +281,69 @@
     if (window.crypto.randomUUID) return window.crypto.randomUUID();
     const bytes = window.crypto.getRandomValues(new Uint8Array(16));
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Memories can start away from the app. Keep them out of quest saves,
+  // migration backups and creature exports. Never overwrite unreadable data.
+  function validMemory(item) {
+    return nonempty(item?.id) && positive(item.revision) &&
+      (item.visitId === null || nonempty(item.visitId)) &&
+      nonempty(item.title) && item.title.trim().length > 0 && item.title.length <= 100 &&
+      !/[\r\n]/.test(item.title) && typeof item.words === 'string' && item.words.length <= 400;
+  }
+
+  function memoryList() {
+    try {
+      const items = JSON.parse(window.localStorage.getItem(memoryKey) ?? '[]');
+      if (Array.isArray(items) && items.every(validMemory) &&
+          new Set(items.map(item => item.id)).size === items.length) return items;
+    } catch {
+      // Storage may be blocked. Play and the original data remain independent.
+    }
+    return null;
+  }
+
+  function sameMemory(item, previous) {
+    return item && previous && item.id === previous.id && item.revision === previous.revision &&
+      item.visitId === previous.visitId && item.title === previous.title && item.words === previous.words;
+  }
+
+  function writeMemories(items) {
+    try {
+      window.localStorage.setItem(memoryKey, JSON.stringify(items));
+      return true;
+    } catch {
+      // Keep the editor open with the unsaved words available to copy or retry.
+      return false;
+    }
+  }
+
+  function saveMemory({ title, words, visitId }, previous = null) {
+    return locked(() => {
+      const items = memoryList();
+      if (!items) return null;
+      const index = items.findIndex(item => sameMemory(item, previous));
+      if (previous) {
+        if (index < 0 || visitId !== previous.visitId) return null;
+      } else if (visitId !== null && !read().visits.some(v => v.id === visitId && v.closed)) return null;
+      const item = { id: previous?.id ?? newId(), revision: (previous?.revision ?? 0) + 1,
+        title, words, visitId };
+      if (!validMemory(item)) return null;
+      if (previous) items[index] = item;
+      else items.unshift(item);
+      return writeMemories(items) ? item : null;
+    });
+  }
+
+  function removeMemory(previous) {
+    return locked(() => {
+      const items = memoryList();
+      if (!items) return false;
+      const index = items.findIndex(item => sameMemory(item, previous));
+      if (index < 0) return false;
+      items.splice(index, 1);
+      return writeMemories(items);
+    });
   }
 
   function activeVisit(state, id) {
@@ -397,6 +466,36 @@
       if (skillId) details.skillId = skillId;
       if (guided) details.guided = true;
       return openAttempt(state, visit, activityId, details, pending);
+    });
+  }
+
+  function memoryStatus(saved, memory) {
+    const visit = activeVisit(saved, saved.activeVisitId);
+    const pending = visit?.attempts.find(item => item.memoryId === memory.id && !item.completed);
+    const [, , step, id] = visit?.resume?.split('/') ?? [];
+    const blocked = (step === 'activity' && id !== pending?.id &&
+      visit.attempts.some(item => item.id === id && !item.completed)) ||
+      (step === 'project' && saved.projects?.some(item => item.id === id));
+    return { pending, blocked: !!blocked };
+  }
+
+  // Choosing a saved idea opens a normal custom card on today's map. Only
+  // confirmation can give credit. The original visit and words stay separate.
+  function playMemory(memory, expected, seasonKey) {
+    return change(saved => {
+      if (!memoryList()?.some(item => sameMemory(item, memory)) ||
+          saved.activeRun?.id !== expected.activeRun?.id ||
+          saved.activeVisitId !== expected.activeVisitId || saved.visits.length !== expected.visits.length) return null;
+      const current = saved.visits.at(-1);
+      const before = expected.visits.at(-1);
+      if (current?.resume !== before?.resume || current?.attempts.length !== before?.attempts.length) return null;
+      const { pending, blocked } = memoryStatus(saved, memory);
+      // A second tab can finish this card and return to the very same map URL.
+      if (blocked || pending?.id !== memoryStatus(expected, memory).pending?.id) return null;
+      const visit = openVisit(saved, mapId(saved), true, seasonKey);
+      if (!visit) return null;
+      const attemptId = openAttempt(saved, visit, 'custom', { memoryId: memory.id, name: memory.title }, pending);
+      return { visitId: visit.id, attemptId };
     });
   }
 
@@ -560,11 +659,13 @@
     });
   }
 
-  function nameAttempt(visitId, attemptId, name) {
+  function nameAttempt(visitId, attemptId, name, expectedCompleted) {
     return change(state => {
       const visit = activeVisit(state, visitId);
       const attempt = visit?.attempts.find(item => item.id === attemptId);
-      if (attempt?.activityId === 'custom') attempt.name = name;
+      if (attempt?.activityId !== 'custom' ||
+          (expectedCompleted !== undefined && attempt.completed !== expectedCompleted)) return false;
+      attempt.name = name;
     });
   }
 
@@ -593,7 +694,7 @@
     const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
     if (destination) move(state, destination);
     if (typeof name === 'string') attempt.name = name;
-    attempt.name = (attempt.name ?? '').trim();
+    if (!attempt.memoryId || !attempt.name?.trim()) attempt.name = (attempt.name ?? '').trim();
     // An earlier preview may be completed after a later one via browser history.
     attempt.order = 1 + allAttempts(visit).filter(item => item.completed).length;
     attempt.completed = true;
@@ -706,6 +807,42 @@
     return { total: completions.length, completions, changes };
   }
 
+  // The end of each archived quest is exclusive. Free visits before the
+  // first quest and closed visits in an unfinished quest also have reports.
+  function closedVisits(saved) {
+    const history = saved.questHistory ?? [];
+    const active = saved.version === 1 ? legacyRun(saved) : saved.activeRun;
+    const reports = new Map();
+    const destinations = new Set();
+    let past = 0;
+    for (const [index, visit] of saved.visits.entries()) {
+      if (!visit.closed) continue;
+      if (history[past]?.endVisit === index) past++;
+      const archive = history[past];
+      const run = archive ? archive.run : active;
+      const free = visit.runId === null;
+      const mapId = visitMap(visit);
+      destinations.add(mapId);
+      reports.set(visit.id, {
+        id: visit.id, number: index + 1, mapId,
+        seasonKey: free ? visit.seasonKey ?? null : run?.seasonKey ?? 'winter-2026',
+        storyTitle: free ? null : archive?.title ?? run.story.title,
+        completions: [], changes: []
+      });
+    }
+    // Reuse the report's award ordering and first discoveries in one pass
+    // per map, rather than scanning the whole save for every visit.
+    for (const destination of destinations) {
+      progress(saved, (id, attempt, first) => {
+        const entry = reports.get(id);
+        if (!entry) return;
+        entry.completions.push(attempt);
+        if (first) entry.changes.push(attempt.landmarkId);
+      }, destination);
+    }
+    return Array.from(reports.values()).reverse();
+  }
+
   function reward(state, visitId, attemptId) {
     let result = null;
     progress(state, (id, attempt, first, count) => {
@@ -721,10 +858,12 @@
   }
 
   window.groveState = {
+    memoryKey, readMemories: () => memoryList() ?? [], memoriesAvailable: () => memoryList() !== null,
+    saveMemory, removeMemory, memoryStatus, playMemory,
     key, backupKey, mapBackupKey, read, migrate, mapId, needsMigration: () => persistent && legacyRaw !== null,
     storageAvailable: () => persistent, setReady, startVisit, setResume,
     startAttempt, startLevel, changeChallenge, observe, nameAttempt, confirm, finish, progress, quest, celebrate,
     projectStatus, startProject, setProjectStep, finishProject, allAttempts,
-    calendar, nextStory, visitSeason, nextQuest, report, reward, suggestions, journey, travel
+    calendar, nextStory, visitSeason, nextQuest, report, closedVisits, reward, suggestions, journey, travel
   };
 })();

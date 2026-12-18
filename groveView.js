@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const { activities, byId, starter, keepsake } = window.groveCatalog;
+  const { activities, byId, starter } = window.groveCatalog;
   const state = window.groveState;
   const seasons = window.groveSeasons;
   const { maps } = window.groveTrails;
@@ -11,6 +11,9 @@
   const screen = document.getElementById('grove-screen');
   const views = window.createQuestViews({ screen, element, link, action, row, symbol, heading,
     familyGems, choose, activityOption, mapScreen, pickThree, allActivities, pageLinks, path, updateSaveNotice });
+  const memories = window.createFamilyMemories({ screen, element, link, action, row, heading, path, landmarkPicture, views });
+  const reports = window.createVisitReports({ screen, element, link, row, symbol, heading,
+    pageLinks, path, discoveryList, landmarkPicture, views, memories });
   const gameIdeas = new Map();
   const namedIds = activities.filter(activity => activity.id !== 'custom').map(activity => activity.id);
   // Tiles are arranged left to right in the 4 × 3 watercolor sheet.
@@ -447,8 +450,9 @@
       for (const item of saved.questHistory) {
         const entry = element('li', '', [item.title, maps[item.run?.mapId || grove.id].name,
           seasons.label(item.run?.seasonKey), gems(item.gems)].filter(Boolean).join(' · '));
-        const visits = saved.visits.slice(item.run?.startVisit ?? start, item.endVisit);
-        const reports = visits.map((visit, i) => link('Visit ' + (i + 1), path(visit.id, 'report'), 'gv-link'));
+        const first = item.run?.startVisit ?? start;
+        const visits = saved.visits.slice(first, item.endVisit);
+        const reports = visits.map((visit, i) => link('Visit ' + (first + i + 1), path(visit.id, 'report'), 'gv-link'));
         entry.append(row(...reports));
         list.append(entry);
         start = item.endVisit;
@@ -569,7 +573,7 @@
     const guide = attempt.guided && window.groveCatalog.guides.find(item => item.activityId === activity.id);
     const back = skill ? views.route(guide ? 'skills' : 'map', map, skill) : path(id, from);
     screen.append(heading(guide ? guide.title : activity.title, map.byId[map.placeForActivity(activity.id)].name),
-      views.contextLine(progress), dialogue(activity.invitation));
+      views.contextLine(progress), attempt.memoryId ? memories.inspiration(attempt) : dialogue(activity.invitation));
     if (gameIdeas.has(attempt.id)) views.showIdea(gameIdeas.get(attempt.id));
     if (guide) {
       const steps = element('ol', 'q-prompts');
@@ -594,13 +598,13 @@
   }
 
   function customName(id, attempt) {
-    const label = element('label', 'gv-custom', 'Name your activity (optional)');
+    const label = element('label', 'gv-custom', attempt.memoryId ? 'Name for this play' : 'Name your activity (optional)');
     const input = element('input');
     input.id = 'grove-custom-name';
     input.type = 'text';
     input.maxLength = 100;
     input.value = attempt.name || '';
-    input.addEventListener('input', () => state.nameAttempt(id, attempt.id, input.value).then(updateSaveNotice));
+    input.addEventListener('input', () => state.nameAttempt(id, attempt.id, input.value, attempt.completed).then(updateSaveNotice));
     label.append(input);
     screen.append(label);
     return input;
@@ -661,44 +665,6 @@
     screen.append(heading('See you soon', map.name), dialogue(goodbye), row(link('See visit report', path(id, 'report'), 'gv-button primary')));
   }
 
-  function visitReport(id, saved, progress) {
-    const report = state.report(saved, id);
-    const { map } = progress;
-    const when = seasons.label(state.visitSeason(saved, saved.visits.find(visit => visit.id === id)));
-    screen.append(heading('Visit report', [map.name, when].filter(Boolean).join(' · ')),
-      row(link('Back to Home', '#home', 'gv-button primary'), link('Quests', '#quests'),
-        link('Back to map', views.route('map', map), 'gv-link')));
-    const metrics = element('div', 'gv-metrics');
-    for (const [label, number] of [['Activities completed', report.total], ['Gems this visit', report.total], ['Family gems in all', progress.total]]) {
-      const metric = element('div');
-      metric.append(element('strong', '', String(number)), element('span', '', label));
-      metrics.append(metric);
-    }
-    screen.append(metrics, element('h2', 'gv-subheading', 'What you did'));
-    const groups = new Map();
-    for (const item of report.completions) {
-      const title = item.activityId === 'custom' && item.name ? item.name : views.activityFor(map, item.activityId, progress.season).title;
-      const label = item.project?.title || (item.levelId ? views.discovery.reportLabel(item, title) : title);
-      const key = JSON.stringify([item.activityId, item.project?.levelId, item.project?.projectId, label]);
-      const group = groups.get(key) || { label, icon: byId[item.activityId].icon, count: 0 };
-      group.count++;
-      groups.set(key, group);
-    }
-    const list = element('ul', 'gv-tally');
-    for (const group of groups.values()) {
-      const item = element('li');
-      item.append(symbol(group.icon), element('span', '', group.label), element('strong', '', '× ' + group.count));
-      list.append(item);
-    }
-    screen.append(groups.size ? list : element('p', '', 'You left before completing an activity.'));
-    screen.append(element('h2', 'gv-subheading', 'New on the map'), report.changes.length ? discoveryList(report.changes, map) : element('p', '', 'No new landmarks appeared this visit.'));
-    if (map === grove && report.changes.includes('wish-tree-charm')) screen.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing now connects the Wish Tree and the Wand Garden.'));
-    const binder = element('details', 'gv-notes');
-    binder.append(element('summary', '', 'Keep a memory in your Grimoire'), element('p', '', 'When you have a moment, add a photo, drawing or family quote to one of these pages.'), pageLinks(keepsake), pageLinks(byId.art.pages[0]));
-    screen.append(binder);
-    if (report.completions.some(item => item.levelId)) screen.append(...views.discovery.links(map, 'map', null, progress.season));
-  }
-
   function updateSaveNotice() {
     if (!screen.hidden && !state.storageAvailable() && !document.getElementById('grove-save-notice')) {
       const note = element('p', 'gv-notice', 'Browser saving is unavailable. You can keep playing while this page stays open.');
@@ -710,10 +676,24 @@
 
   function render(hash, remember = true) {
     const saved = state.read();
-    if (state.needsMigration()) state.migrate().then(updateSaveNotice);
     const [root, id, step, attemptId, source] = hash.split('/');
     const visit = saved.visits.find(item => item.id === id);
     screen.replaceChildren();
+    // Looking back uses the in-memory projection of older saves. Even a
+    // stale report link must never send the active visit to the map.
+    if (root === 'quests' && (id === 'visits' || id === 'memories')) {
+      if (id === 'memories') memories.render(saved, hash);
+      else reports.recent(saved, step);
+      updateSaveNotice();
+      return;
+    }
+    if (root === 'grove' && step === 'report') {
+      if (visit?.closed && attemptId === undefined) reports.show(saved, visit);
+      else reports.missing(saved);
+      updateSaveNotice();
+      return;
+    }
+    if (hash !== 'quests' && state.needsMigration()) state.migrate().then(updateSaveNotice);
     if (root === 'quests') {
       views.render(hash, saved);
       updateSaveNotice();
@@ -735,7 +715,7 @@
       if (['activity', 'reward', 'project'].includes(step) && attempt?.completed) current = 'reward';
       else if (visit.closed) current = step === 'close' ? 'close' : 'report';
       else if (step === 'project' && !draft) current = 'map';
-      else if (step === 'close' || step === 'report') current = 'map';
+      else if (step === 'close') current = 'map';
       else if ((step === 'activity' || step === 'reward') && !attempt) current = 'all';
       else if (step === 'reward') current = 'activity';
       if (current !== step) {
@@ -755,7 +735,7 @@
           break;
         case 'reward': rewardCard(saved, visit, attempt, progress); break;
         case 'close': closing(id, progress.map); break;
-        case 'report': visitReport(id, saved, progress); break;
+        case 'report': reports.show(saved, visit); break;
         default: mapScreen(saved, progress, id);
       }
       if (!visit.closed) {
@@ -767,7 +747,10 @@
   }
 
   window.addEventListener('storage', event => {
-    if (screen.hidden || (event.key !== null && event.key !== state.key)) return;
+    if (screen.hidden || (event.key !== null && event.key !== state.key && event.key !== state.memoryKey)) return;
+    // Keep an unsaved draft and its original revision until Save or Cancel.
+    if (screen.querySelector('#memory-form')) return;
+    if (event.key === state.memoryKey && !screen.querySelector('[data-memories]')) return;
     const active = document.activeElement;
     const selector = active?.id || '';
     const oldStart = active?.type === 'text' ? active.selectionStart : null;
