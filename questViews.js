@@ -220,7 +220,9 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
           options.append(activityOption(card, () => choose(null, card, 'skill', map, selected), progress));
         }
         panel.append(options);
-        const shelf = { holiday: 'crafts', 'art-stories': 'crafts', 'bake-eat': 'baking',
+        const collection = window.quickPlay.forSkill(selected.id);
+        if (collection) panel.append(link(collection.label, window.quickPlay.address(collection.id)));
+        const shelf = { holiday: 'crafts', 'art-stories': 'crafts',
           magic: 'kits', 'make-magic': 'kits' }[selected.id];
         if (shelf) {
           const label = window.quickPlay.groups.find(entry => entry.id === shelf).label;
@@ -324,5 +326,5 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   }
 
   return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects,
-    selectedKey, seasonControl, resume, continueLink, winter, side };
+    selectedKey, seasonControl, resume, continueLink, winter, side, quick };
 };

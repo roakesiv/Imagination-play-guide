@@ -546,7 +546,7 @@
       link('Back to map', id ? path(id, 'map') : views.route('map', map), 'gv-link')));
   }
 
-  function allActivities(id, progress, saved) {
+  function allActivities(id, progress, saved, entering) {
     const { map, quest } = progress;
     screen.append(heading(saved ? 'Quick activities' : 'See all activities', map.name), views.contextLine(progress));
     const onChoose = activity => choose(id, activity, 'all', map);
@@ -554,10 +554,8 @@
       const resume = views.resume(saved);
       if (resume && /\/(activity|project)\//.test(resume)) {
         screen.append(row(link('Resume your activity', resume, 'gv-button primary')));
-      } else {
-        const listening = views.activityFor(map, 'listen');
-        screen.append(row(action('Try now · ' + listening.title, () => onChoose(listening))));
       }
+      screen.append(views.quick.instantShelf(entering, map), element('h2', 'gv-subheading', 'More activities'));
     }
     const finder = link('Find an activity', views.route('find', map), 'gv-link');
     if (id) screen.append(row(link('Back to map', path(id, 'map'), 'gv-link'), link('Pick from 3', path(id, 'three'), 'gv-link'), finder));
@@ -570,6 +568,8 @@
       summary.append(element('strong', '', group.title), element('span', '', group.hint));
       const list = element('div', 'gv-options');
       for (const key of group.ids) list.append(activityOption(views.activityFor(map, key), onChoose, progress));
+      const collection = window.quickPlay.forSkill(group.id);
+      if (collection) list.append(link(collection.label, window.quickPlay.address(collection.id)));
       section.append(summary, list);
       directory.append(section);
     }
@@ -628,6 +628,7 @@
     const village = earned.first ? 'Look what appeared in River Village! What should we try next?' :
       'Another village adventure! What was your favorite part?';
     const quick = attempt.quickId && window.quickPlay.get(attempt.quickId);
+    const instant = quick?.category === 'games';
     const game = quick || (attempt.holidayId && views.side.game(attempt.holidayId));
     const message = game ? game.result :
       attempt.project ? 'You finished ' + attempt.project.title + '! What was your favorite part?' :
@@ -636,12 +637,19 @@
     screen.append(heading('+1 magic gem', map.byId[map.placeForActivity(activity.id)].name), dialogue(message));
     const summary = element('div', 'gv-reward-summary');
     summary.append(element('h2', '', attempt.quickTitle || attempt.holidayTitle || (earned.first ? map.discoveryTitle(activity) : activity.title)),
-      element('p', '', activity.title + ' · ' + times(progress.counts[activity.id])), familyGems(progress.total));
+      element('p', '', instant ? window.instantGames.modes[quick.mode] + ' · Quick game' :
+        quick?.category === 'wonders' ? (quick.experiment ? 'Experiment' : 'Pretend magic') + ' · ' + quick.time :
+        activity.title + ' · ' + times(progress.counts[activity.id])), familyGems(progress.total));
     const foundCrossing = map === grove && earned.first && activity.id === 'pine-cone';
     if (foundCrossing) summary.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing is open. Follow the lights from the Wish Tree to the Wand Garden.'));
     screen.append(summary);
-    if (quick) {
-      const label = window.quickPlay.groups.find(entry => entry.id === quick.category).label;
+    if (instant) {
+      const again = row(link('More quick games', '#grove/activities'), link('Play again', window.quickPlay.address('games', quick)),
+        link('Keep a family memory', '#quests/memories/new', 'gv-link'));
+      if (quick.mode === 'movement') again.prepend(link('Indoor movement', window.quickPlay.address('movement')));
+      screen.append(again);
+    } else if (quick) {
+      const label = window.quickPlay.group(quick.category).label;
       screen.append(row(link(label, window.quickPlay.address(quick.category)),
         link('Keep a family memory', '#quests/memories/new', 'gv-link')));
     }
@@ -652,7 +660,7 @@
     if (!visit.closed && quest.runId) screen.append(questPanel(visit.id, quest));
     if (attempt.levelId) views.discovery.reward(visit, attempt, progress);
     const board = worldMap(saved, progress, visit.id, { readOnly: visit.closed, highlight: earned.first ? activity.landmark.id : undefined });
-    if (!visit.closed && activity.id === 'custom') customName(visit.id, attempt);
+    if (!visit.closed && activity.id === 'custom' && !quick) customName(visit.id, attempt);
     if (visit.closed) screen.append(row(link('Visit report', path(visit.id, 'report'), 'gv-button primary')));
     else {
       const controls = row(link('Choose another activity', path(visit.id, 'map')), finishButton(visit.id));
@@ -716,7 +724,8 @@
       updateSaveNotice();
       return;
     }
-    if (hash !== 'quests' && !(root === 'quests' && ['side', 'quick'].includes(id)) && state.needsMigration()) state.migrate().then(updateSaveNotice);
+    if (hash !== 'quests' && hash !== 'grove/activities' && !(root === 'quests' && ['side', 'quick'].includes(id)) &&
+        state.needsMigration()) state.migrate().then(updateSaveNotice);
     if (root === 'quests') {
       views.render(hash, saved);
       updateSaveNotice();
@@ -728,7 +737,7 @@
       if (key) progress.season = seasons.nameOf(key);
       if (visit.closed && visit.runId !== saved.activeRun?.id) progress.quest.landmarks = [];
     }
-    if (id === 'activities') allActivities(null, progress, saved);
+    if (id === 'activities') allActivities(null, progress, saved, remember);
     else if (id === 'prep') preparation(saved, !saved.activeRun && Object.hasOwn(maps, step) ? maps[step] : progress.map);
     else if (!visit || !step) mapScreen(saved, progress, saved.activeRun ? saved.activeVisitId : null, true);
     else {

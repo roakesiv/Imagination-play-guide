@@ -458,7 +458,7 @@
         repeat: 'A new wish joins the chain. Which color will you choose next?'
       }
     ]),
-    collection('family-traditions', 'Family Traditions', '✨', 'Share a song, a thank-you or a wish for the year.', ['holiday'], [
+    collection('family-traditions', 'Family Traditions', '✨', 'Make a small moment your own, from a welcome wave to a bedtime story.', ['holiday'], [
       {
         id: 'winter-song', title: 'A song for the lights', icon: '🎶', activityId: 'celebrate', time: '2–5 min',
         invitation: 'Choose a song your family enjoys or invent a tune for the first lights of the evening.',
@@ -492,6 +492,83 @@
           step('first', 'Choose one small thing you can do together to start the year.')],
         outcome: 'A family wish travels through the doorway with you.',
         repeat: 'Your door swings open again. What might be waiting on the other side?'
+      },
+      {
+        id: 'welcome-wave', title: 'Our welcome wave', icon: '👋', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'Mouse has both paws full. Can we make a hello that works without a hug?',
+        supplies: 'A real or imaginary doorway.',
+        adult: 'Try a nod or a smile. Let the person arriving choose how to answer.',
+        steps: [step('arrive', 'Pretend one of you has just come home carrying a great big pumpkin.'),
+          step('greet', 'Invent a little greeting together. Try a double nod, a slow wave or a wiggle of the eyebrows.'),
+          step('swap', 'Trade places and try it again. Pick a hello for the next time you meet.')],
+        outcome: 'Mouse made it through the door with the pumpkin and a brand-new hello.',
+        repeat: 'Someone remembered the family hello! How would Mouse answer it?'
+      },
+      {
+        id: 'rain-parade', title: 'First drops parade', icon: '☔', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'The first raindrop has landed. Can we make a whole storm march across our knees?',
+        supplies: 'Your hands and a rainy day, real or imagined.',
+        adult: 'Stay seated. Keep the taps soft or make silent raindrops in the air.',
+        steps: [step('drop', 'Tap one fingertip on your knee. Listen for someone to tap back.'),
+          step('shower', 'Add more fingers as the rain gets heavier. Let one player guide the shower.'),
+          step('sun', 'Open both hands like the sun and let the rain stop. Save that signal for the next shower.')],
+        outcome: 'Your little rain parade ended just in time for sunshine.',
+        repeat: 'The rain came back. Who brought out the sun this time?'
+      },
+      {
+        id: 'birthday-chair', title: 'The birthday chair', icon: '👑', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'An invisible crown is floating over a chair. Whose birthday shall we celebrate, real or pretend?',
+        supplies: 'A favorite seat and an imaginary crown.',
+        adult: 'A toy or an imaginary guest can take the spotlight. Keep everyone seated.',
+        steps: [step('guest', 'Choose your birthday guest. Imagine a crown made of something they love.'),
+          step('honor', 'Tell the guest one thing that makes playing with them fun. You can act it out instead.'),
+          step('choose', 'Let the guest or their helper choose a game or song for everyone. Save a seat for the next birthday.')],
+        outcome: 'The birthday guest chose how to celebrate. What was their crown made of?',
+        repeat: 'The crown found a new head. What did this guest choose?'
+      },
+      {
+        id: 'table-spark', title: 'A spark at supper', icon: '⭐', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'Before supper, let’s put one tiny moment from our day on an imaginary plate.',
+        supplies: 'A moment together before a meal.',
+        adult: 'Start with something ordinary, like a funny cloud. A quiet day or a pass is fine.',
+        steps: [step('find', 'Think of one thing you noticed today. Can you show its shape with your hands?'),
+          step('share', 'Tell the story or give a clue. Let the others imagine what you saw.'),
+          step('close', 'Touch your fingertips together into a little star. Use that sign to open a story at another meal.')],
+        outcome: 'A tiny piece of your day made it all the way to the table.',
+        repeat: 'Another supper, another spark. Did anyone else notice the same thing?'
+      },
+      {
+        id: 'story-relay', title: 'Pass the bedtime tale', icon: '📖', activityId: 'celebrate', time: '5–10 min',
+        invitation: 'A dragon’s tail is poking out of our bedtime book. What happens when we turn the page?',
+        supplies: 'An imaginary book and a cozy spot.',
+        adult: 'Offer two choices if someone gets stuck. A sound or a gesture can be a whole page.',
+        steps: [step('begin', 'Open the invisible book. Start with “Once, a sleepy dragon lost its pillow…”'),
+          step('pass', 'Pass the book around. Each person adds one line or sound to help the dragon.'),
+          step('bookmark', 'Give the dragon a cozy place to sleep. Choose one thing from the tale to bring back tomorrow.')],
+        outcome: 'Your dragon is asleep. Which part of the tale will wake up tomorrow?',
+        repeat: 'An old friend came back for another page. What surprised you this time?'
+      },
+      {
+        id: 'tiny-cheer', title: 'The tiniest cheer', icon: '🏆', activityId: 'celebrate', time: '2–5 min',
+        invitation: 'Someone tried something tricky today. Can we make a cheer small enough to fit in a pocket?',
+        supplies: 'An effort you noticed, big or small.',
+        adult: 'Name the effort, like trying a zipper again. Ask before cheering and let the person choose a quiet version.',
+        steps: [step('notice', 'Remember one thing someone kept trying. What did they do?'),
+          step('invent', 'Ask how to cheer. Try a tiny finger wiggle or whisper “You tried it!”'),
+          step('pocket', 'Tuck the cheer into an imaginary pocket. Pick a time you might need it again.')],
+        outcome: 'You spotted a brave little try and made a cheer to match.',
+        repeat: 'Out came the pocket cheer again. What did someone keep trying?'
+      },
+      {
+        id: 'season-sign', title: 'Our season lookout', icon: '🌱', activityId: 'celebrate', time: '5–10 min',
+        invitation: 'If the seasons left us a message, where would we find it? Let’s choose a family lookout.',
+        supplies: 'A familiar view from a window, outdoors or in your memory.',
+        adult: 'Choose a spot you can revisit easily. You can use a sound or a remembered view.',
+        steps: [step('lookout', 'Choose one thing you know well, like a tree or a patch of sky. Give your lookout a name.'),
+          step('sign', 'Notice one detail. Show a bare branch with your fingers or copy a sound you hear.'),
+          step('return', 'Guess what might change. Choose when to check again, perhaps after the next windy day.')],
+        outcome: 'Your lookout has a name and a first sign of the season.',
+        repeat: 'Back at the lookout! What stayed the same, and what changed?'
       }
     ])
   );

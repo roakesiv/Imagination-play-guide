@@ -36,9 +36,10 @@ window.playFinder = (() => {
       return { ...quick[id], id, item, supplies: item.materials.join(' · '), actions: [id] };
     });
     const field = window.groveSeasons.discovery(season);
-    for (const item of window.quickPlay.items) {
+    for (const item of [...window.instantGames.all, ...window.wonderPlay.items, ...window.quickPlay.items]) {
       const { id, time, supplies, early, older, activityId } = item;
-      list.push({ ...plan(time, item.category === 'crafts' ? 'few' : 'setup', inside, early, older),
+      const prep = item.prep ?? (item.category === 'games' ? 'none' : item.category === 'crafts' ? 'few' : 'setup');
+      list.push({ ...plan(time, prep, item.category === 'games' ? either : inside, early, older),
         id: 'quick-' + id, item, supplies, actions: [activityId], quickCard: true });
     }
     if (field?.mapIds.includes(map.id)) {
@@ -54,7 +55,8 @@ window.playFinder = (() => {
     }
     // Use the existing printed time ranges. A short slot must fit the entire estimate.
     return list.map(entry => {
-      const minutes = entry.time.match(/\d+/g)?.map(Number);
+      const unit = entry.time.includes('hours') ? 60 : 1;
+      const minutes = entry.time.match(/\d+/g)?.map(value => Number(value) * unit);
       return { ...entry, min: minutes?.[0], max: entry.time.includes('+') ? Infinity : minutes?.at(-1) };
     });
   }
@@ -113,8 +115,11 @@ window.createPlayFinder = function ({ screen, element, link, action, row, symbol
     const where = places.includes('window') ? (places.includes('outside') ? 'Window or walk' : 'By a window') :
       places.includes('outside') ? 'In or out' : 'Indoors';
     const label = element('div');
-    label.append(element('small', '', time + ' · ' + where), element('h2', '', item.title));
-    top.append(entry.quickCard ? window.quickArt.picture(item.id) :
+    const type = item.category === 'wonders' ? (item.experiment ? 'Experiment' : 'Pretend magic') :
+      item.category === 'baking' ? (item.heat ? 'Oven' : 'No oven') :
+      item.mode === 'movement' ? 'Movement' : where;
+    label.append(element('small', '', time + ' · ' + type), element('h2', '', item.title));
+    top.append(entry.quickCard ? window.quickPlay.picture(item) :
       level ? projects.picture(item) : symbol(item.icon || '🔍', 'pj-icon'), label);
     card.append(top);
     const tip = filters.stage === 'older' || !early ? 'Older kids · ' + older : 'Younger kids · ' + early;
@@ -185,6 +190,10 @@ window.createPlayFinder = function ({ screen, element, link, action, row, symbol
     results.setAttribute('aria-label', 'Matching activities');
     function refresh() {
       const found = list.filter(entry => matches(entry, filters));
+      // Keep a seasonal outing visible even with a full set of short games.
+      // An unfinished task always takes precedence over that spot.
+      const outing = found.findIndex(entry => entry.item.view === 'discovery');
+      if (outing >= 6 && !found[5].task) found.splice(5, 0, ...found.splice(outing, 1));
       count.textContent = found.length + (found.length === 1 ? ' choice' : ' choices') +
         (found.some(entry => entry.task) ? ' · Quest tasks first' : '');
       results.replaceChildren();

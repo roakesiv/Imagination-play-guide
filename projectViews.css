@@ -30,6 +30,9 @@
   padding: clamp(16px, 2.6vw, 26px); border-radius: 18px; line-height: 1.45;
 }
 .pj-grid { align-items: start; }
+.pj-tradition { display: block; flex: none; border-radius: 14px; }
+.pj-title .pj-tradition { width: min(30%, 88px); }
+.pj-prep .pj-tradition { width: min(60%, 180px); margin: auto; }
 .pj-single { grid-template-columns: minmax(0, 42rem); }
 .pj-single .pj-title .pj-diagram { width: min(33%, 185px); }
 .pj-library {
@@ -101,8 +104,8 @@
 .pj-finish button:disabled { opacity: .62; cursor: default; }
 @media (max-width: 760px) {
   .pj-entries, .pj-grid, .pj-workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .pj-prep :is(.pj-icon, .pj-diagram) { float: left; margin: 0 12px 8px 0; }
-  .pj-prep .pj-diagram { width: 37%; }
+  .pj-prep :is(.pj-icon, .pj-diagram, .pj-tradition) { float: left; margin: 0 12px 8px 0; }
+  .pj-prep :is(.pj-diagram, .pj-tradition) { width: 37%; }
   .pj-prep .pj-story { margin-top: 0; }
   .pj-prep .pj-materials { clear: both; padding-bottom: 0; }
   .pj-entry, .pj-title { gap: 10px; }

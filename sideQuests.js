@@ -54,7 +54,8 @@ window.createSideQuests = function ({ change, newId, allAttempts, completeHolida
     if (key === 'lego' || key === 'nature') return kind(item) === key;
     if (item.quickId && key === 'magic') {
       const card = window.quickPlay.get(item.quickId);
-      return !!card && card.activityId === item.activityId && card.category !== 'baking';
+      return !!card && card.activityId === item.activityId &&
+        (['crafts', 'kits'].includes(card.category) || card.experiment === true);
     }
     if (item.project) {
       const { levelId, projectId } = item.project;

@@ -12,6 +12,13 @@ window.createProjectViews = function ({ screen, element, link, action, row, symb
 
   // The four original cards share one sheet. Each additional volume has its own drawings.
   function picture(project, index = -1) {
+    if (project.activityId === 'celebrate') {
+      const scene = window.traditionArt.picture(project.id);
+      if (scene) {
+        scene.classList.add('pj-tradition');
+        return scene;
+      }
+    }
     const tile = project.diagrams?.at(index);
     if (tile === undefined) return symbol(project.icon, 'pj-icon');
     const art = symbol('', 'pj-diagram');
@@ -145,6 +152,7 @@ window.createProjectViews = function ({ screen, element, link, action, row, symb
     const visit = saved.visits.find(item => item.id === saved.activeVisitId && (item.mapId || 'amor-grove') === mapId);
     const nav = element('nav', 'q-nav');
     nav.setAttribute('aria-label', 'Project collection');
+    if (level.id === 'family-traditions') nav.append(link('Quick activities', '#grove/activities', 'gv-link'));
     if (volume) nav.append(link('All volumes', address(map, level, skillId, origin), 'gv-link'));
     nav.append(returnLink(map, skillId, origin, visit), link('Quests', '#quests', 'gv-link'),
       link('Adventure Quest', route('map', map), 'gv-link'));

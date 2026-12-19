@@ -1,18 +1,127 @@
 window.createQuickView = function ({ screen, element, link, action, row, heading, path, context,
   route, projects, side }) {
   const state = window.groveState;
-  const { groups, items, get, address, bookmark } = window.quickPlay;
-  const picture = window.quickArt.picture;
-  const group = category => groups.find(item => item.id === category);
+  const { groups, group, items, get, picture, address, bookmark } = window.quickPlay;
+  const games = window.instantGames;
+  const wonders = window.wonderPlay.items;
   const cardLink = item => address(item.category, item);
   const secondary = 'gv-button secondary';
+  const crafts = items.filter(item => item.category === 'crafts');
+  const recipes = items.filter(item => item.category === 'baking');
+  const method = item => item.heat ? 'Oven' : 'No oven';
+  const selections = { crafts: '', baking: '' };
+  const cursorKey = 'imagination-play.quick-games.next';
+  let currentTrio;
+  let nextRound;
+
+  function rotate() {
+    // Only the next round number survives a refresh in this tab.
+    if (nextRound === undefined) {
+      try {
+        const stored = Number(window.sessionStorage.getItem(cursorKey) ?? NaN);
+        if (Number.isInteger(stored) && stored >= 0 && stored < games.cycles * games.rounds) nextRound = stored;
+      } catch { /* Session storage can be disabled for local files. */ }
+      nextRound ??= Math.floor(Math.random() * games.cycles) * games.rounds;
+    }
+    currentTrio = games.trio(nextRound);
+    nextRound = (nextRound + 1) % (games.cycles * games.rounds);
+    try { window.sessionStorage.setItem(cursorKey, String(nextRound)); } catch { /* Keep rotating in memory. */ }
+  }
+
+  function gameCard(item) {
+    const card = link('', cardLink(item), 'qp-game');
+    card.dataset.quick = item.id;
+    const caption = element('span');
+    caption.append(element('small', '', games.modes[item.mode] + ' · ' + item.time), element('strong', '', item.title));
+    card.append(picture(item), caption, element('span', 'qp-invite', '“' + item.prompt + '”'));
+    return card;
+  }
+
+  function collectionLink(href, title, example, description) {
+    const card = link('', href, 'qp-collection');
+    example.setAttribute('aria-hidden', 'true');
+    const copy = element('span');
+    copy.append(element('strong', '', title), element('small', '', description));
+    const arrow = element('span', '', '→');
+    arrow.setAttribute('aria-hidden', 'true');
+    card.append(example, copy, arrow);
+    return card;
+  }
+
+  function quickLink(category, item, description) {
+    return collectionLink(address(category), group(category).title, picture(item), description);
+  }
+
+  function instantShelf(entering, map) {
+    // A storage event from another tab keeps the same suggestions on screen.
+    if (entering || !currentTrio) rotate();
+    const section = element('section', 'qp-instant');
+    const list = element('div', 'qp-games');
+    list.append(...currentTrio.map(gameCard));
+    const swap = action('Give me three more', () => {
+      rotate();
+      list.replaceChildren(...currentTrio.map(gameCard));
+      list.firstElementChild.focus({ preventScroll: true });
+      list.scrollIntoView({ block: 'nearest' });
+    });
+    const choices = element('div', 'qp-collections');
+    const family = window.groveCatalog.levels.find(level => level.id === 'family-traditions');
+    const bakes = recipes.filter(item => item.heat).length;
+    choices.append(quickLink('wonders', get('scoop'), '8 experiments · 2 pretend spells'),
+      quickLink('movement', get('canoe'), games.movement.length + ' games · Seated options'),
+      quickLink('baking', get('mini-pizza'), bakes + ' bakes · ' + (recipes.length - bakes) + ' no-oven ideas'),
+      collectionLink(projects.address(map, family, family.skillIds[0], 'skills'), family.title,
+        projects.picture(family.projects[0]), family.projects.length + ' traditions · 2–10 min'));
+    const lunch = quickLink('crafts', crafts[0], crafts.length + ' quiet paper crafts · 3–10 min');
+    lunch.classList.add('qp-lunch');
+    section.append(lunch, element('h2', 'gv-subheading', 'Play together · No prep'), list,
+      row(swap, link('See all quick games', address('games'), 'gv-link')), choices);
+    return section;
+  }
+
+  function allGames() {
+    for (const [mode, label] of Object.entries(games.modes)) {
+      const list = element('div', 'qp-games qp-all-games');
+      list.append(...games.all.filter(game => game.mode === mode).map(gameCard));
+      screen.append(element('h2', 'gv-subheading', label), list);
+    }
+  }
+
+  function movementShelf() {
+    const list = element('div', 'qp-games qp-all-games');
+    list.append(...games.movement.map(gameCard));
+    screen.append(element('p', 'qp-intro',
+      'Give each person a clear spot. Play in place or sit down. Open any game for a seated version.'), list);
+  }
+
+  function wonderShelf(saved) {
+    screen.append(element('p', 'qp-intro',
+      'Try these together. Make a guess, change one thing and see what happens. Experiments count toward active Winter Magic. Pretend spells earn a gem for imagination.'));
+    for (const experiment of [true, false]) {
+      const list = element('div', 'qp-games qp-all-games');
+      for (const item of wonders.filter(card => card.experiment === experiment)) {
+        const card = link('', cardLink(item), 'qp-game qp-wonder');
+        card.dataset.quick = item.id;
+        const caption = element('span');
+        caption.append(element('small', '', item.time), element('strong', '', item.title));
+        card.append(picture(item), caption, element('span', 'qp-invite', '“' + item.prompt + '”'),
+          element('small', 'qp-materials', item.supplies));
+        list.append(card);
+      }
+      screen.append(element('h2', 'gv-subheading', experiment ? 'Try an experiment' : 'Pretend magic'), list);
+    }
+    screen.append(element('h2', 'gv-subheading', 'Two more in Winter Magic'),
+      element('p', 'qp-intro', 'Preview either flashlight activity. Start Winter Magic to count it.'),
+      row(...window.holidayPlay.magic.filter(item => item.activityId === 'learn').map(item =>
+        link(item.title, '#quests/side/magic/' + item.id))), side.shortcut(saved, 'magic'));
+  }
 
   function navigation(selected) {
     const nav = element('nav', 'qp-nav');
     nav.setAttribute('aria-label', 'Activities at home');
     for (const { id, label } of groups) {
       const choice = link('', address(id), 'qp-tab');
-      const art = picture(items.find(item => item.category === id).id);
+      const art = picture(id === 'crafts' ? get('stocking') : items.find(item => item.category === id));
       art.setAttribute('aria-hidden', 'true');
       choice.append(art, element('span', '', label));
       if (id === selected) choice.setAttribute('aria-current', 'page');
@@ -31,22 +140,59 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
     return list;
   }
 
+  function shelfFilters(list, category) {
+    const baking = category === 'baking';
+    const key = baking ? method : item => item.time;
+    const options = baking ? ['No oven', 'Oven'] : [...new Set(crafts.map(key))];
+    const filters = element('div', 'qp-times');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', baking ? 'Cooking method' : 'Craft time');
+    const status = element('span', 'qp-match-count');
+    status.setAttribute('role', 'status');
+    function show(value) {
+      selections[category] = value;
+      for (const button of filters.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.value === value));
+      }
+      let count = 0;
+      for (const tile of list.children) {
+        tile.hidden = !!value && key(get(tile.dataset.quick)) !== value;
+        if (!tile.hidden) count++;
+      }
+      status.textContent = count + (baking ? ' recipes' : ' crafts');
+    }
+    for (const value of ['', ...options]) {
+      const button = element('button', '', value || 'All ' + list.childElementCount);
+      button.type = 'button';
+      button.value = value;
+      button.addEventListener('click', () => show(value));
+      filters.append(button);
+    }
+    filters.append(status);
+    show(selections[category]);
+    return filters;
+  }
+
   function shelf(saved, section) {
     screen.append(navigation(section.id), element('p', 'qp-intro', section.intro));
     const list = element('div', 'qp-grid');
     list.dataset.group = section.id;
-    for (const item of items.filter(card => card.category === section.id)) {
+    const cards = items.filter(card => card.category === section.id);
+    if (section.id === 'baking') cards.sort((a, b) => Boolean(a.heat) - Boolean(b.heat));
+    for (const item of cards) {
       const entry = link('', cardLink(item), 'qp-tile');
       entry.dataset.quick = item.id;
       const draft = saved.kitDrafts?.[item.id];
       const caption = element('span');
       caption.append(element('strong', '', item.title), element('small', '',
         draft ? 'Resume · ' + bookmark(draft) :
-        item.makes ? item.time + ' · ' + item.makes : item.time));
+        item.makes ? method(item) + ' · ' + item.time : item.time));
+      if (item.makes) caption.append(element('span', '', item.note || item.makes));
       if (item.category === 'kits' && !draft) caption.append(element('span', '', item.prompt));
-      entry.append(picture(item.id), caption);
+      entry.append(picture(item), caption);
       list.append(entry);
     }
+    if (Object.hasOwn(selections, section.id)) screen.append(shelfFilters(list, section.id));
     screen.append(list);
     if (section.id === 'crafts') {
       screen.append(element('p', 'qp-tip', 'No cutting needed. Tear paper by hand for the wish chain, or draw the links instead.'));
@@ -56,7 +202,10 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
 
   function roles(item) {
     const block = element('div', 'qp-roles');
-    for (const [label, copy] of [['Little helpers', item.early], ['Bigger helpers', item.older]]) {
+    const prompts = item.mode === 'movement' ? [['Play seated', item.early], ['Try next', item.older]] :
+      item.category === 'crafts' ? [['Start small', item.early], ['Keep going', item.older]] :
+      [['Little helpers', item.early], ['Bigger helpers', item.older]];
+    for (const [label, copy] of prompts) {
       const line = element('p');
       line.append(element('strong', '', label + ' · '), document.createTextNode(copy));
       block.append(line);
@@ -76,11 +225,16 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
     for (const line of item.ingredients) ingredients.append(element('li', '', line));
     const steps = element('ol');
     for (const line of item.steps) steps.append(element('li', '', line));
-    body.append(element('h2', 'gv-subheading', item.makes + ' · ' + item.heat), ingredients,
-      element('h2', 'gv-subheading', 'For the grown-up'), steps);
+    body.append(element('h2', 'gv-subheading', item.makes + ' · ' + (item.heat || method(item))), ingredients,
+      element('h2', 'gv-subheading', 'For the grown-up'), steps,
+      element('p', 'qp-tip', 'Adjust the size and texture for each child. Stay with them while they eat seated. Refrigerate perishable foods promptly.'));
     const sources = element('details', 'qp-sources');
     sources.append(element('summary', '', 'Recipe and kitchen guidance'), more(...item.source),
-      more('FDA · Handling flour safely', 'https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know'));
+      more('FoodSafety.gov · Food preparation and storage', 'https://www.foodsafety.gov/keep-food-safe/4-steps-to-food-safety'),
+      more('FDA · Check labels for allergens', 'https://www.fda.gov/consumers/consumer-updates/have-food-allergies-read-label'),
+      more('CDC · Choking hazards', 'https://www.cdc.gov/infant-toddler-nutrition/foods-and-drinks/choking-hazards.html'));
+    if (item.heat) sources.append(more('FDA · Handling flour safely',
+      'https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know'));
     body.append(sources);
   }
 
@@ -163,23 +317,38 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
   }
 
   function detail(saved, item) {
+    const instant = item.category === 'games';
+    const wonder = item.category === 'wonders';
     const craft = item.category === 'crafts';
     const baking = item.category === 'baking';
-    const panel = element('section', 'qp-panel');
+    const panel = element('section', instant || wonder ? 'qp-panel qp-game-detail' : 'qp-panel');
     panel.dataset.quick = item.id;
     const intro = element('div', 'qp-example');
     const body = element('div', 'qp-body');
-    intro.append(picture(item.id));
+    intro.append(picture(item));
     const prompt = element('div');
     prompt.append(element('p', 'gv-kicker', 'Read aloud as Amor'), element('p', 'qp-prompt', '“' + item.prompt + '”'));
-    if (craft) {
+    if (craft || instant || wonder) {
       body.append(prompt, element('strong', 'qp-supplies', item.supplies));
+      if (wonder) {
+        const steps = element('ol');
+        for (const step of item.steps) steps.append(element('li', '', step));
+        body.append(steps);
+        if (item.experiment) {
+          const explanation = element('details', 'qp-hints');
+          explanation.append(element('summary', '', 'What did you notice?'), element('p', '', item.notice));
+          body.append(explanation);
+        }
+      }
       const hints = element('details', 'qp-hints');
-      hints.append(element('summary', '', 'Make it easier or add a challenge'), roles(item));
+      hints.append(element('summary', '', item.mode === 'movement' ? 'Play seated or add a challenge' :
+        'Make it easier or add a challenge'), roles(item));
       body.append(hints);
     } else if (baking) {
+      const adult = item.heat ? 'Grown-ups handle knives, raw flour, eggs, dough, the oven and hot pans. Wait until fully cooked and cool to taste.' :
+        'Grown-ups handle all cutting, sharp tools and appliances. Keep cold ingredients chilled.';
       intro.append(prompt, roles(item), element('p', 'qp-adult',
-        'Check ingredients for allergies and wash hands and surfaces. Grown-ups handle raw flour, eggs, dough, knives, oven and hot pans. Taste only after baking and cooling.'));
+        'Stay together. Check labels for allergies, wash hands and surfaces, and rinse produce under running water. ' + adult));
       recipe(item, body);
     } else {
       intro.append(prompt, roles(item));
@@ -190,7 +359,7 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
     controls(saved, item, body);
     panel.append(intro, body);
     screen.append(panel);
-    if (!baking) {
+    if (!baking && !instant && (!wonder || item.experiment)) {
       const links = element('div', 'sq-links');
       links.append(side.shortcut(saved, 'magic'));
       if (item.id === 'chain') links.append(side.shortcut(saved, 'yule'));
@@ -202,17 +371,29 @@ window.createQuickView = function ({ screen, element, link, action, row, heading
     const section = group(category || 'crafts');
     const item = get(id);
     if (!section || (id !== undefined && item?.category !== section.id)) return false;
-    const header = heading(item?.title || section.title, item ? section.label + ' · ' + item.time : 'Activities at home');
+    const moves = section.id === 'movement';
+    const instant = section.id === 'games';
+    const wonder = section.id === 'wonders';
+    const label = wonder && item ? (item.experiment ? 'Experiment' : 'Pretend magic') : section.label;
+    const header = heading(item?.title || section.title, item ? label + ' · ' + item.time :
+      instant || moves ? 'No prep · 1–5 min' : wonder ? 'Play together · 1–10 min' : 'Activities at home');
     header.classList.add('sq-heading');
     const nav = element('nav', 'q-nav');
     nav.setAttribute('aria-label', 'Quick activities');
-    if (item) nav.append(link(section.label, address(category), 'gv-link'));
-    nav.append(link('Quests', '#quests', 'gv-link'), link('Find an activity', route('find', context(saved).map), 'gv-link'));
+    if (section.id !== 'kits') nav.append(link('Quick activities', '#grove/activities', 'gv-link'));
+    if (item?.mode === 'movement' || (instant && !item)) nav.append(link('Indoor movement', address('movement'), 'gv-link'));
+    if (moves) nav.append(link('All quick games', address('games'), 'gv-link'));
+    if (item) nav.append(link(instant ? section.title : section.label, address(category), 'gv-link'));
+    if (!instant && !moves && !wonder) nav.append(link('Quests', '#quests', 'gv-link'));
+    nav.append(link('Find an activity', route('find', context(saved).map), 'gv-link'));
     screen.append(header, nav);
     if (item) detail(saved, item);
+    else if (instant) allGames();
+    else if (moves) movementShelf();
+    else if (wonder) wonderShelf(saved);
     else shelf(saved, section);
     return true;
   }
 
-  return { navigation, resume, render };
+  return { navigation, resume, render, instantShelf };
 };

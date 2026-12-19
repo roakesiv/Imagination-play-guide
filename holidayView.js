@@ -129,7 +129,8 @@ window.createHolidayView = function ({ screen, element, heading, row, symbol, li
       for (const play of played) log.append(element('li', '', play.quickTitle || play.holidayTitle || play.project.title));
       screen.append(element('h2', 'gv-subheading', 'Our little wonders'), log);
     }
-    if (!yule) screen.append(row(link('Quick crafts', '#quests/quick/crafts'), link('Our activity kits', '#quests/quick/kits')));
+    if (!yule) screen.append(row(link('Magic & experiments', '#quests/quick/wonders'),
+      link('Quick crafts', '#quests/quick/crafts'), link('Our activity kits', '#quests/quick/kits')));
     screen.append(card(saved, yule ? 'magic' : 'yule'));
   }
 
