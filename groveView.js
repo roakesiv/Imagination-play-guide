@@ -616,15 +616,26 @@
     const earned = state.reward(saved, visit.id, attempt.id);
     const village = earned.first ? 'Look what appeared in River Village! What should we try next?' :
       'Another village adventure! What was your favorite part?';
-    const message = attempt.project ? 'You finished ' + attempt.project.title + '! What was your favorite part?' :
+    const quick = attempt.quickId && window.quickPlay.get(attempt.quickId);
+    const game = quick || (attempt.holidayId && views.side.game(attempt.holidayId));
+    const message = game ? game.result :
+      attempt.project ? 'You finished ' + attempt.project.title + '! What was your favorite part?' :
       attempt.levelId ? 'Thanks for taking time to notice the world with me. What shall we look for next time?' :
       map !== grove ? village : earned.first ? activity.firstReward : activity.repeatReward;
     screen.append(heading('+1 magic gem', map.byId[map.placeForActivity(activity.id)].name), dialogue(message));
     const summary = element('div', 'gv-reward-summary');
-    summary.append(element('h2', '', earned.first ? map.discoveryTitle(activity) : activity.title), element('p', '', activity.title + ' · ' + times(progress.counts[activity.id])), familyGems(progress.total));
+    summary.append(element('h2', '', attempt.quickTitle || attempt.holidayTitle || (earned.first ? map.discoveryTitle(activity) : activity.title)),
+      element('p', '', activity.title + ' · ' + times(progress.counts[activity.id])), familyGems(progress.total));
     const foundCrossing = map === grove && earned.first && activity.id === 'pine-cone';
     if (foundCrossing) summary.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing is open. Follow the lights from the Wish Tree to the Wand Garden.'));
     screen.append(summary);
+    if (quick) {
+      const label = window.quickPlay.groups.find(entry => entry.id === quick.category).label;
+      screen.append(row(link(label, window.quickPlay.address(quick.category)),
+        link('Keep a family memory', '#quests/memories/new', 'gv-link')));
+    }
+    views.side.reward(saved, attempt);
+    views.winter.offerSpark(saved, visit, attempt);
     if (attempt.project) views.projects.reward(saved, visit, attempt, progress);
     if (visit.runId === null) screen.append(element('p', 'q-context', 'Free play · One gem added to the family total.'));
     if (!visit.closed && quest.runId) screen.append(questPanel(visit.id, quest));
@@ -688,12 +699,13 @@
       return;
     }
     if (root === 'grove' && step === 'report') {
-      if (visit?.closed && attemptId === undefined) reports.show(saved, visit);
+      const record = state.findVisit(saved, id);
+      if (record?.closed && attemptId === undefined) reports.show(saved, record);
       else reports.missing(saved);
       updateSaveNotice();
       return;
     }
-    if (hash !== 'quests' && state.needsMigration()) state.migrate().then(updateSaveNotice);
+    if (hash !== 'quests' && !(root === 'quests' && ['side', 'quick'].includes(id)) && state.needsMigration()) state.migrate().then(updateSaveNotice);
     if (root === 'quests') {
       views.render(hash, saved);
       updateSaveNotice();
@@ -740,7 +752,7 @@
       }
       if (!visit.closed) {
         if (current !== 'reward' && current !== 'project' && !(current === 'activity' && attempt.levelId)) visitFooter(id);
-        if (remember) state.setResume(id, location.hash).then(updateSaveNotice);
+        if (remember && !attempt?.holidayId && !attempt?.quickId) state.setResume(id, location.hash).then(updateSaveNotice);
       }
     }
     updateSaveNotice();
@@ -749,7 +761,7 @@
   window.addEventListener('storage', event => {
     if (screen.hidden || (event.key !== null && event.key !== state.key && event.key !== state.memoryKey)) return;
     // Keep an unsaved draft and its original revision until Save or Cancel.
-    if (screen.querySelector('#memory-form')) return;
+    if (screen.querySelector('#memory-form, #winter-own[open], .qp-fields')) return;
     if (event.key === state.memoryKey && !screen.querySelector('[data-memories]')) return;
     const active = document.activeElement;
     const selector = active?.id || '';

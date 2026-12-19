@@ -189,6 +189,8 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
   }
 
   function notebook(level, visitId, attempt, initialCard, finishPanel) {
+    const explorer = state.side.current(state.read(), 'nature');
+    const found = new Set(explorer?.entries.map(entry => entry.cardId));
     const body = element('section', 'wd-notebook');
     const filters = element('div', 'wd-filters');
     const deck = element('div', 'wd-deck');
@@ -214,7 +216,8 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
         const saved = items.some(item => item.cardId === button.dataset.card);
         button.classList.toggle('recorded', saved);
         const title = cardFor(level, button.dataset.card).title;
-        button.setAttribute('aria-label', title + (saved ? ' · recorded' : ''));
+        button.setAttribute('aria-label', title + (saved ? ' · recorded' : '') +
+          (explorer && !explorer.complete && found.has(button.dataset.card) ? ' · already counted' : ''));
       }
     }
 
@@ -290,6 +293,9 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
         }, 'wd-tile');
         button.dataset.card = choice.id;
         button.append(picture(level, choice), element('span', '', choice.title));
+        if (explorer && !explorer.complete && found.has(choice.id)) {
+          button.append(element('small', 'sq-found', 'Already counted'));
+        }
         deck.append(button);
       }
       edit(card || cardFor(level, deck.firstChild.dataset.card));
@@ -312,6 +318,10 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     chooser.append(element('h2', 'gv-subheading', 'What did you notice?'),
       element('p', '', 'Pick a card and tap a mark to save it. These are possible matches. You can skip this step.'),
       row(mystery, skip), filters, deck);
+    if (explorer && !explorer.complete) {
+      chooser.querySelector('p').after(element('p', 'sq-found', 'Nature Explorer · ' + explorer.count +
+        ' of 7 clues. New cards count when you finish this outing.'));
+    }
     const detail = element('div');
     detail.append(editor, notice, records);
     body.append(chooser, detail);
@@ -409,5 +419,5 @@ window.createDiscoveryViews = function ({ screen, element, link, action, row, he
     }
   }
 
-  return { render, links, session, reward, reportLabel, reportNotes };
+  return { render, links, session, reward, reportLabel, reportNotes, picture };
 };

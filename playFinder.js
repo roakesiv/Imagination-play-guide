@@ -36,6 +36,11 @@ window.playFinder = (() => {
       return { ...quick[id], id, item, supplies: item.materials.join(' · '), actions: [id] };
     });
     const field = window.groveSeasons.discovery(season);
+    for (const item of window.quickPlay.items) {
+      const { id, time, supplies, early, older, activityId } = item;
+      list.push({ ...plan(time, item.category === 'crafts' ? 'few' : 'setup', inside, early, older),
+        id: 'quick-' + id, item, supplies, actions: [activityId], quickCard: true });
+    }
     if (field?.mapIds.includes(map.id)) {
       list.push({ ...discovery, id: field.id, item: field, supplies: 'A window or a nearby path', actions: field.actions });
     }
@@ -109,7 +114,8 @@ window.createPlayFinder = function ({ screen, element, link, action, row, symbol
       places.includes('outside') ? 'In or out' : 'Indoors';
     const label = element('div');
     label.append(element('small', '', time + ' · ' + where), element('h2', '', item.title));
-    top.append(level ? projects.picture(item) : symbol(item.icon || '🔍', 'pj-icon'), label);
+    top.append(entry.quickCard ? window.quickArt.picture(item.id) :
+      level ? projects.picture(item) : symbol(item.icon || '🔍', 'pj-icon'), label);
     card.append(top);
     const tip = filters.stage === 'older' || !early ? 'Older kids · ' + older : 'Younger kids · ' + early;
     const materials = element('p');
@@ -118,7 +124,10 @@ window.createPlayFinder = function ({ screen, element, link, action, row, symbol
     card.append(materials, element('p', '', tip));
     if (task) card.append(element('strong', 'pf-task', 'Quest task · ' + task));
     const buttons = row();
-    if (level) {
+    if (entry.quickCard) {
+      if (preview) buttons.append(link('Play on your current map', route('find', maps[saved.activeRun.mapId]), 'gv-link'));
+      else buttons.append(link('Open ' + item.title, window.quickPlay.address(item.category, item), 'gv-button primary'));
+    } else if (level) {
       const skill = level.skillIds[0];
       const address = projects.address(map, level, skill, 'skills', item.volumeId);
       const name = item.volumeId ? item.volumeId === 'bonus' ? 'Bonus builds' : 'Volume ' + item.volumeId : level.title;

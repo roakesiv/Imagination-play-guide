@@ -10,6 +10,9 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   const discovery = window.createDiscoveryViews(helpers);
   const projects = window.createProjectViews(helpers);
   const finder = window.createPlayFinder({ ...helpers, projects, choose });
+  const side = window.createSideView({ ...helpers, choose, projects, discovery });
+  const quick = window.createQuickView({ ...helpers, projects, side });
+  const winter = window.createWinterView({ ...helpers, familyGems, side, resume });
 
   // A preview belongs to this tab and this decision only. It cannot edit a run.
   let selection;
@@ -137,7 +140,10 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       entry.append(symbol(glyph), element('strong', '', title), element('span', '', hint));
       choices.append(entry);
     }
-    screen.append(top, card, choices);
+    const explore = element('h2', 'gv-subheading w-explore', 'Explore & Play');
+    explore.id = 'explore-play';
+    screen.append(top, winter.invitation(saved), quick.navigation(), quick.resume(saved),
+      side.shelf(saved), explore, card, choices);
     projects.paused(saved, progress);
     const shortcuts = row(link('Quick activities', '#grove/activities', 'gv-link'),
       link('Prepare to play', '#grove/prep', 'gv-link'));
@@ -214,6 +220,14 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
           options.append(activityOption(card, () => choose(null, card, 'skill', map, selected), progress));
         }
         panel.append(options);
+        const shelf = { holiday: 'crafts', 'art-stories': 'crafts', 'bake-eat': 'baking',
+          magic: 'kits', 'make-magic': 'kits' }[selected.id];
+        if (shelf) {
+          const label = window.quickPlay.groups.find(entry => entry.id === shelf).label;
+          panel.append(link(label, window.quickPlay.address(shelf), 'gv-button secondary'));
+        }
+        if (selected.id === 'holiday') panel.append(side.shortcut(saved, 'yule'));
+        if (selected.id === 'magic') panel.append(side.shortcut(saved, 'magic'));
       }
       panel.append(...discovery.links(map, 'map', selected, progress.season), ...projects.links(map, 'map', [selected]));
       const guide = guides.find(item => selected.ids.includes(item.activityId));
@@ -236,7 +250,7 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
       screen.append(element('p', 'q-context', 'This map is a preview. You can play these activities on your current map.'),
         link('Play on ' + maps[saved.activeRun.mapId].name, route('skills', maps[saved.activeRun.mapId], skill)));
     } else screen.append(contextLine(progress));
-    screen.append(link('Find an activity', route('find', map), 'gv-link'),
+    screen.append(side.shelf(saved), link('Find an activity', route('find', map), 'gv-link'),
       ...discovery.links(map, 'skills', null, progress.season), ...projects.links(map, 'skills', [], skill));
     const list = element('div', 'q-guides');
     const first = guide => skill?.ids.includes(guide.activityId) ? 0 : 1;
@@ -281,8 +295,22 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
     const [, view, mapId, skillId, extra] = hash.split('/');
     const skill = groups.find(item => item.id === skillId);
     if (hash === 'quests') return hub(saved, context(saved));
+    if (view === 'quick' && extra === undefined && quick.render(saved, mapId, skillId)) return;
+    if (view === 'side' && state.side.keys.includes(mapId) && extra === undefined) return side.render(saved, mapId, skillId);
+    if (view === 'winter') return winter.render(saved, mapId);
     if (hash === 'quests/idea') return idea(context(saved));
-    if (finder.render(hash, saved) || discovery.render(hash, saved) || projects.render(hash, saved)) return;
+    if (finder.render(hash, saved)) return;
+    if (discovery.render(hash, saved) || projects.render(hash, saved)) {
+      const goals = new Map([['lego-workshop', ['lego']], ['suncatchers', ['magic']],
+        ['holiday-crafts', ['yule', 'magic']]]);
+      const keys = view === 'projects' ? goals.get(skillId) : ['nature'];
+      if (keys) {
+        const links = element('div', 'sq-links');
+        for (const key of keys) links.append(side.shortcut(saved, key));
+        screen.querySelector('.q-nav')?.after(links);
+      }
+      return;
+    }
     if (extra === undefined && (mapId === undefined || Object.hasOwn(maps, mapId)) &&
         (skillId === undefined || skill)) {
       const progress = context(saved, mapId);
@@ -296,5 +324,5 @@ window.createQuestViews = function ({ screen, element, link, action, row, symbol
   }
 
   return { render, navigation, context, contextLine, nodes, activityFor, showIdea, route, discovery, projects,
-    selectedKey, seasonControl, resume, continueLink };
+    selectedKey, seasonControl, resume, continueLink, winter, side };
 };

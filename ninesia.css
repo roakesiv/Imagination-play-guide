@@ -152,6 +152,9 @@ body:not([data-route="create"]) {
 .parent-guide ol { padding-left: 1.35rem; }
 .parent-guide li + li { margin-top: 5px; }
 .parent-guide .guide-link { margin-top: 5px; }
+.parent-guide p + p, .parent-guide p + ol { margin-top: 10px; }
+.parent-guide .holiday-start { background: #fff9e9; border-color: #ccae70; }
+.holiday-start p { color: #5e3158; font: 1.24rem/1.4 Georgia, serif; }
 
 @media (min-width: 660px) {
   #volume-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

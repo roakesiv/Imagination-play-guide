@@ -1,0 +1,68 @@
+/* Short, illustrated choices for a table, a kitchen and the family’s own kits. */
+.qp-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+.qp-tab, .qp-tile, .qp-panel {
+  background: var(--grove-paper); border: 1px solid var(--grove-line); color: var(--grove-ink);
+  border-radius: 16px; overflow: hidden; text-decoration: none;
+}
+.qp-tab {
+  display: flex; align-items: center; justify-content: center; padding: 8px; gap: 10px;
+  font: bold 1.13rem/1.12 Georgia, serif; text-align: center; min-height: 52px;
+}
+.qp-tab[aria-current] { color: white; background: var(--grove-green); border-color: var(--grove-green); }
+.qp-tab svg { flex: 0 0 31%; max-width: 70px; border-radius: 8px; }
+.qp-tab:hover span, .qp-tile:hover strong { text-decoration: underline; }
+.qp-resume { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.qp-resume:empty { display: none; }
+.qp-resume .gv-link { text-align: left; overflow-wrap: anywhere; }
+.qp-intro { font-size: 1.04rem; line-height: 1.45; margin: 14px 0; }
+.qp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.qp-grid[data-group="kits"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qp-tile { display: flex; flex-direction: column; }
+.qp-tile svg, .qp-example svg { display: block; width: 100%; }
+.qp-tile > span { display: grid; gap: 7px; padding: 14px; line-height: 1.4; }
+.qp-tile small { color: #69502e; font: 650 .93rem/1.3 system-ui, sans-serif; }
+.qp-tile strong { font: bold 1.28rem/1.15 Georgia, serif; }
+.qp-tip { margin: 10px 0 16px; font-size: .95rem; line-height: 1.4; }
+.qp-tip:empty { display: none; }
+.qp-panel { display: grid; grid-template-columns: 41fr 59fr; margin: 14px 0; line-height: 1.48; }
+.qp-example { background: #f8f1e0; min-width: 0; }
+.qp-panel .qp-example:has(> svg:only-child) { display: grid; align-items: center; background: #e8efe4; }
+.qp-body { padding: clamp(16px, 3vw, 25px); min-width: 0; }
+.qp-example > div, .qp-example .qp-adult { margin: 16px 18px; }
+.qp-prompt { font: 1.36rem/1.34 Georgia, serif; margin: 7px 0 16px; color: #5e3158; }
+.qp-supplies { color: var(--grove-green); }
+.qp-sources, .qp-hints { margin: 6px 0 12px; }
+.qp-panel summary, .qp-source { display: block; font-weight: 650; color: var(--grove-green); padding: 11px 0; line-height: 1.4; min-height: 44px; }
+.qp-panel summary { cursor: pointer; display: list-item; }
+.qp-roles p { margin: 8px 0; }
+.qp-adult { font-size: .96rem; border-left: 3px solid #ba7441; padding-left: 12px; }
+.qp-example .qp-adult { margin: 18px; }
+.qp-body ul, .qp-body ol { margin: 12px 0 22px; padding-left: 21px; }
+.qp-body li { margin-bottom: 9px; padding-left: 4px; }
+.qp-body .gv-actions { margin: 12px 0; }
+.qp-body .qp-tip:last-child { margin-bottom: 0; }
+.qp-fields { margin: 12px 0; padding: 0; border: none; min-inline-size: 0; }
+.qp-fields legend { font: bold 1.35rem Georgia, serif; margin-bottom: 4px; padding: 0; }
+.qp-fields label { display: block; font-weight: 650; margin-top: 10px; }
+.qp-fields input {
+  box-sizing: border-box; display: block; width: 100%; padding: 10px; margin: 4px 0 10px;
+  border: 1px solid #79957c; background: white; border-radius: 9px; min-height: 46px; font: 1rem system-ui, sans-serif;
+}
+.qp-fields input:focus-visible { outline: 3px solid #155488; outline-offset: 2px; }
+.qp-fields small { display: block; font-size: .9rem; }
+.pf-title svg { width: min(31%, 94px); flex-shrink: 0; border-radius: 10px; }
+@media (max-width: 720px) {
+  .qp-panel, .qp-grid[data-group="kits"] { grid-template-columns: minmax(0, 1fr); }
+  .qp-grid { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qp-grid[data-group="kits"] .qp-tile { display: grid; grid-template-columns: 34% minmax(0, 1fr); align-items: center; }
+  .qp-grid[data-group="kits"] svg { border-radius: 0 12px 12px 0; }
+  .qp-tab { flex-direction: column; gap: 6px; font-size: 1rem; padding: 7px 4px; }
+  .qp-tab svg { width: min(90%, 70px); flex: none; }
+  .qp-tab span { min-height: 2.25em; display: grid; align-items: center; text-wrap: balance; }
+  .qp-nav { gap: 6px; }
+  .qp-tile > span { padding: 10px; gap: 5px; }
+  .qp-tile strong { font-size: 1.09rem; }
+  .qp-tile small { font-size: .85rem; }
+  .qp-example svg { max-width: 390px; margin: auto; }
+  .qp-prompt { font-size: 1.23rem; }
+}

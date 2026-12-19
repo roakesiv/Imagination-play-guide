@@ -15,6 +15,9 @@
 
   const seasons = window.groveSeasons;
   const calendar = () => seasons.calendar(new Date());
+  const side = window.createSideQuests({ change, newId, allAttempts, completeHoliday });
+  const quick = window.createQuickState({ change, newId, completeCard, allAttempts });
+  const winter = window.createWinterQuest?.({ change, newId, calendar, stamp });
 
   function snapshotRun(definition, startVisit, id, season) {
     const { title, intro, ending, tasks } = definition;
@@ -181,6 +184,12 @@
             (attempt.name != null && typeof attempt.name !== 'string') ||
             (attempt.memoryId !== undefined && (!nonempty(attempt.memoryId) || attempt.activityId !== 'custom')) ||
             (attempt.order != null && !positive(attempt.order))) return false;
+        if (attempt.holidayId !== undefined && (!nonempty(attempt.holidayId) || !nonempty(attempt.holidayTitle) ||
+            !attempt.completed || attempt.project || attempt.levelId || attempt.guided || attempt.memoryId)) return false;
+        if (attempt.quickId !== undefined && (!nonempty(attempt.quickId) || !nonempty(attempt.quickTitle) ||
+            attempt.quickTitle.length > 150 || !attempt.completed || attempt.project || attempt.levelId ||
+            attempt.guided || attempt.memoryId || (attempt.holidayId && (attempt.quickId !== 'chain' ||
+            attempt.holidayId !== 'wish-chain')))) return false;
         if (attempt.project !== undefined) {
           const project = attempt.project;
           const family = index < freeVisits || visit.familyAttempts?.includes(attempt);
@@ -204,6 +213,8 @@
       }
     }
     if (saved.activeVisitId != null && !visits.has(saved.activeVisitId)) return false;
+    if (winter && !winter.valid(saved, visits, attempts)) return false;
+    if (!quick.valid(saved) || !side.valid(saved)) return false;
     return saved.activeRun === null ? saved.visits.length === freeVisits : validRun(saved.activeRun, start, saved.version);
   }
 
@@ -325,7 +336,7 @@
       const index = items.findIndex(item => sameMemory(item, previous));
       if (previous) {
         if (index < 0 || visitId !== previous.visitId) return null;
-      } else if (visitId !== null && !read().visits.some(v => v.id === visitId && v.closed)) return null;
+      } else if (visitId !== null && !findVisit(read(), visitId)?.closed) return null;
       const item = { id: previous?.id ?? newId(), revision: (previous?.revision ?? 0) + 1,
         title, words, visitId };
       if (!validMemory(item)) return null;
@@ -344,6 +355,10 @@
       items.splice(index, 1);
       return writeMemories(items);
     });
+  }
+
+  function findVisit(saved, id) {
+    return saved.visits.find(v => v.id === id) || winter?.findVisit(saved, id);
   }
 
   function activeVisit(state, id) {
@@ -690,16 +705,38 @@
     });
   }
 
+  function completeHoliday(saved, game) {
+    return completeCard(saved, game.activityId, { holidayId: game.id, holidayTitle: game.title });
+  }
+
+  // Finish a short game in a single mutation, preserving a card or project
+  // the family was already in the middle of.
+  function completeCard(saved, activityId, details) {
+    const visit = openVisit(saved, mapId(saved), true);
+    if (!visit) return null;
+    const previous = visit.resume;
+    const attempt = { id: newId(), activityId, landmarkId: catalog.byId[activityId].landmark.id, ...details };
+    visit.attempts.push(attempt);
+    completeAttempt(saved, visit, attempt);
+    if (previous && /\/(activity|project)\//.test(previous)) visit.resume = previous;
+    return { visitId: visit.id, attemptId: attempt.id };
+  }
+
   function completeAttempt(state, visit, attempt, name) {
     const destination = maps[visitMap(visit)].placeForActivity(attempt.activityId);
     if (destination) move(state, destination);
     if (typeof name === 'string') attempt.name = name;
     if (!attempt.memoryId || !attempt.name?.trim()) attempt.name = (attempt.name ?? '').trim();
+    stamp(state, visit, attempt);
+    visit.resume = '#grove/' + visit.id + '/reward/' + attempt.id;
+    return true;
+  }
+
+  function stamp(saved, visit, attempt) {
     // An earlier preview may be completed after a later one via browser history.
     attempt.order = 1 + allAttempts(visit).filter(item => item.completed).length;
     attempt.completed = true;
-    visit.resume = '#grove/' + visit.id + '/reward/' + attempt.id;
-    return true;
+    side.record(saved, attempt);
   }
 
   function finish(visitId) {
@@ -712,7 +749,8 @@
   }
 
   function progress(state, onCompletion, target = mapId(state), includeFamily = true) {
-    let total = 0;
+    // The family shares gems. Guided sparks never change a classic quest's goals or map.
+    let total = includeFamily && winter ? winter.gems(state) : 0;
     const counts = Object.create(null);
     const landmarks = new Set();
     for (const visit of state.visits) {
@@ -840,7 +878,8 @@
         if (first) entry.changes.push(attempt.landmarkId);
       }, destination);
     }
-    return Array.from(reports.values()).reverse();
+    const regular = Array.from(reports.values());
+    return (winter ? winter.reports(saved, regular) : regular).reverse();
   }
 
   function reward(state, visitId, attemptId) {
@@ -858,6 +897,7 @@
   }
 
   window.groveState = {
+    winter, side, quick, findVisit,
     memoryKey, readMemories: () => memoryList() ?? [], memoriesAvailable: () => memoryList() !== null,
     saveMemory, removeMemory, memoryStatus, playMemory,
     key, backupKey, mapBackupKey, read, migrate, mapId, needsMigration: () => persistent && legacyRaw !== null,

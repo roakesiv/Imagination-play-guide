@@ -10,6 +10,7 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
 
   function navigation(saved, page) {
     const links = row();
+    if (!page && state.winter.current(saved)) links.append(link('Guided adventure', '#quests/winter'));
     if (saved.activeRun) links.append(views.continueLink(saved));
     else if (saved.activeVisitId) links.append(link('Resume free play', views.resume(saved), 'gv-button primary'));
     if (page) links.append(link('Recent visits', address(page)));
@@ -18,7 +19,10 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
   }
 
   function activityLabel(item, map, season) {
+    if (item.placeId && item.label) return map.byId[item.placeId].name + ' · ' + item.label;
     if (item.project) return item.project.title;
+    if (item.quickId) return item.quickTitle;
+    if (item.holidayId) return item.holidayTitle;
     if (item.activityId === 'custom' && item.name) return item.name;
     const title = !season && item.activityId === 'winter-walk' ? 'Nature walk' :
       views.activityFor(map, item.activityId, season).title;
@@ -34,7 +38,7 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
     const map = maps[report.mapId];
     // An early free visit may have no season. Never borrow the current one.
     const season = seasons.nameOf(report.seasonKey, null);
-    const visit = saved.visits[number - 1];
+    const visit = state.findVisit(saved, report.id);
     const highlight = completions.find(item => item.activityId === 'custom' && item.name) ||
       completions.find(item => item.project || item.levelId) || completions[0];
     const notes = visit.attempts.some(item => item.observations?.length);
@@ -44,7 +48,8 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
     const entry = link('', path(visit.id, 'report'), 'q-visit');
     entry.id = 'visit-' + number;
     const art = element('span', 'q-visit-art');
-    if (highlight) art.append(landmarkPicture(byId[highlight.activityId]));
+    if (report.guided && highlight) art.append(window.winterArt.picture(highlight.placeId, report.chapter));
+    else if (highlight) art.append(landmarkPicture(byId[highlight.activityId]));
     else {
       const landscape = element('img');
       landscape.src = map.terrain;
@@ -130,8 +135,14 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
       list.append(item);
     }
     screen.append(groups.size ? list : element('p', '', 'No activities finished this visit.'));
-    screen.append(element('h2', 'gv-subheading', 'New on the map'),
-      report.changes.length ? discoveryList(report.changes, map) : element('p', '', 'No new landmarks appeared this visit.'));
+    if (report.guided) {
+      screen.append(element('h2', 'gv-subheading', 'Winter stories'),
+        element('p', '', 'Each of these games brought a spark to a lantern in ' + report.storyTitle + '.'),
+        row(link('Return to guided adventure', '#quests/winter', 'gv-button primary')));
+    } else {
+      screen.append(element('h2', 'gv-subheading', 'New on the map'),
+        report.changes.length ? discoveryList(report.changes, map) : element('p', '', 'No new landmarks appeared this visit.'));
+    }
     if (map.id === 'amor-grove' && report.changes.includes('wish-tree-charm')) {
       screen.append(element('p', 'gv-new-crossing', '✦ Firefly Crossing now connects the Wish Tree and the Wand Garden.'));
     }
@@ -145,7 +156,7 @@ window.createVisitReports = function ({ screen, element, link, row, symbol, head
     screen.append(binder);
     if (saved.projects?.length) views.projects.paused(saved, views.context(saved));
     screen.append(row(link('Back to Home', '#home'), link('Quests', '#quests', 'gv-link'),
-      link('Back to map', views.route('map', map), 'gv-link')));
+      link(report.guided ? 'Explore & Play' : 'Back to map', views.route('map', map), 'gv-link')));
   }
 
   return { recent, show, missing };

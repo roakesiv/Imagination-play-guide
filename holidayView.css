@@ -1,0 +1,58 @@
+/* Winter side quests use the same card and progress cues as the other goals. */
+[data-side="yule"] { --sq-paper: #fff4d9; --sq-line: #dbb774; --sq-ink: #663814; --sq-fill: #bb6316; }
+[data-side="magic"] { --sq-paper: #f2edff; --sq-line: #b7a9d6; --sq-ink: #4c356c; --sq-fill: #7358a0; }
+.hp-board, .hp-detail {
+  display: grid; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+  margin: 0 0 24px; align-items: center; border: 1px solid var(--sq-line); border-radius: 20px;
+  background: var(--sq-paper); color: var(--sq-ink); overflow: hidden;
+}
+.hp-board { padding: clamp(12px, 2vw, 20px); gap: clamp(15px, 3vw, 26px); }
+.hp-board svg { display: block; width: 100%; border-radius: 13px; }
+.hp-panel h2, .hp-controls h2 { font: bold clamp(1.35rem, 3vw, 1.8rem)/1.1 Georgia, serif; color: var(--sq-ink); margin: 0; }
+.hp-panel .sq-meter { margin-top: 12px; }
+.hp-stars { display: block; font: bold 1rem/1.4 system-ui, sans-serif; margin: 10px 0; }
+.hp-note { line-height: 1.45; margin: 10px 0 0; color: var(--grove-text); }
+.hp-panel .hp-note, .hp-controls .hp-note { font-size: .94rem; }
+.hp-story { font: 1.2rem/1.4 Georgia, serif; color: var(--sq-ink); margin: 12px 0; }
+.hp-board .gv-button.primary, .hp-detail .gv-button.primary { background: var(--sq-ink); border-color: var(--sq-ink); }
+.hp-grid { list-style: none; padding: 0; margin: 14px 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.hp-choice {
+  height: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center;
+  padding: 12px; background: var(--grove-paper); border: 1px solid var(--sq-line);
+  border-radius: 14px; text-decoration: none; color: var(--sq-ink);
+}
+.hp-choice small { display: block; color: var(--grove-text); font: 650 .82rem/1.3 system-ui, sans-serif; margin-bottom: 3px; }
+.hp-choice strong { font: bold 1.18rem/1.15 Georgia, serif; }
+.hp-choice:hover strong { text-decoration: underline; }
+.hp-icon { display: grid; place-items: center; background: var(--sq-paper); font-size: 1.6rem; width: 46px; height: 46px; border-radius: 14px; }
+.hp-choice.hp-lit { background: var(--sq-paper); }
+.hp-check { white-space: nowrap; font-weight: bold; font-size: .9rem; }
+.hp-log { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style-position: inside; }
+.hp-log li { font-size: .95rem; padding: 8px 12px; border-radius: 12px; background: #eee4f7; color: #483560; }
+.hp-detail { align-items: stretch; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.hp-lesson, .hp-play { line-height: 1.48; padding: clamp(16px, 3vw, 26px); }
+.hp-lesson p { margin: 10px 0; }
+.hp-lesson .gv-subheading { color: var(--sq-ink); }
+.hp-lesson summary { cursor: pointer; font-size: .95rem; padding: 10px 0; font-weight: 650; }
+.hp-source { display: inline-block; padding: 8px 0; font-size: .96rem; color: var(--grove-green); }
+.hp-token { display: block; font-size: 3.5rem; line-height: 1.14; }
+.hp-play { background: var(--grove-paper); color: var(--grove-text); }
+.hp-play ol { margin: 14px 0; padding-left: 1.4rem; }
+.hp-play li { margin: 8px 0; padding-left: 4px; }
+.hp-kit { color: var(--grove-green); font-size: .97rem; }
+.hp-controls { padding-top: 16px; border-top: 1px solid var(--sq-line); }
+.hp-controls h2 { font-size: 1.25rem; margin-bottom: 12px; }
+.hp-controls .gv-actions { margin: 0; }
+.hp-controls > .hp-note + button { margin-top: 10px; }
+@media (max-width: 720px) {
+  .hp-board, .hp-grid, .hp-detail { grid-template-columns: minmax(0, 1fr); }
+  .hp-board svg { max-width: 410px; margin: 0 auto; }
+  .hp-grid { gap: 8px; }
+  .hp-choice { padding: 10px; gap: 9px; }
+  .hp-choice strong { font-size: 1.1rem; }
+  .hp-token { float: right; margin: 0 0 6px 8px; font-size: 2.4rem; }
+  .hp-lesson p { margin: 8px 0; }
+  .hp-lesson .gv-kicker { margin-top: 0; }
+  .hp-story { font-size: 1.12rem; }
+  .hp-lesson summary { padding-bottom: 6px; }
+}
