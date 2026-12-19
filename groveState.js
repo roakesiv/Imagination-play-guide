@@ -256,27 +256,31 @@
     return commit();
   }
 
-  function change(edit) {
+  function change(edit, { requireStorage = false } = {}) {
     return locked(() => {
       // Re-read inside the lock so another tab's confirmation or visit closure wins.
       const state = read();
+      if (requireStorage && !persistent) return false;
       const version = state.version;
       const original = lastSnapshot;
       const result = edit(state);
+      if (requireStorage && !result) return false;
       const snapshot = JSON.stringify(state);
       if (snapshot === lastSnapshot && (legacyRaw === null || result === false || result === null)) return result;
       if (!validSave(state)) throw new Error('Invalid grove update');
-      lastSnapshot = snapshot;
       if (persistent) {
         try {
           if (legacyRaw !== null) preserveOriginal(backupKey, legacyRaw);
           else if (version === 2 && state.version === 3 && original !== empty) preserveOriginal(mapBackupKey, original);
           window.localStorage.setItem(key, snapshot);
         } catch {
+          // A parent reset must either persist in full or leave play alone.
+          if (requireStorage) return false;
           // The family can finish this visit in memory when storage is unavailable.
           persistent = false;
         }
       }
+      lastSnapshot = snapshot;
       legacyRaw = null;
       return result;
     });
@@ -812,6 +816,58 @@
     });
   }
 
+  function archiveQuest(saved, current, restarted = false) {
+    const visit = activeVisit(saved, saved.activeVisitId);
+    if (visit) visit.closed = true;
+    saved.activeVisitId = null;
+    (saved.questHistory ??= []).push({
+      title: current.story.title, gems: current.gems, endVisit: saved.visits.length, run: saved.activeRun,
+      ...(restarted ? { restarted: true } : {})
+    });
+    return visit;
+  }
+
+  function restartAdventure(saved) {
+    const current = quest(saved);
+    if (!current.runId || !current.gems) return false;
+    const previous = archiveQuest(saved, current, true);
+    saved.activeRun = { ...saved.activeRun, id: newId(), startVisit: saved.visits.length };
+    if (!previous) return true;
+
+    // Completed plays belong to their original visit. Keep unfinished cards,
+    // wildlife notes and a resumed project's steps accessible in the new one.
+    const pending = previous.attempts.filter(item => !item.completed);
+    const [, , step, id] = previous.resume?.split('/') ?? [];
+    const project = step === 'project' && saved.projects?.find(item =>
+      item.visitId === previous.id && item.id === id);
+    if (pending.length || project) {
+      const next = openVisit(saved, current.mapId, false);
+      previous.attempts = previous.attempts.filter(item => item.completed);
+      next.attempts = pending;
+      if (project) project.visitId = next.id;
+      if (project || (step === 'activity' && pending.some(item => item.id === id))) {
+        next.resume = previous.resume.replace('#grove/' + previous.id + '/', '#grove/' + next.id + '/');
+      }
+    }
+    return true;
+  }
+
+  function restartQuest(target, expected) {
+    // Compare the exact progress the adult reviewed, inside the same lock
+    // as a child's latest completion. Never apply an old confirmation.
+    const reviewed = JSON.stringify(expected);
+    return change(saved => {
+      if (JSON.stringify(saved) !== reviewed) return false;
+      if (target === 'winter') return winter.restart(saved);
+      if (target === 'classic') return restartAdventure(saved);
+      const round = side.current(saved, target);
+      if (!round?.count) return false;
+      // An unfinished round has earned no star. A completed one retains it.
+      saved.sideQuests[target] = { id: newId(), round: round.round + Number(round.complete), entries: [] };
+      return true;
+    }, { requireStorage: true });
+  }
+
   function nextQuest(number, runId = read().activeRun?.id, destination = grove,
     { seasonKey = calendar().current, replay = false } = {}) {
     return change(saved => {
@@ -820,13 +876,7 @@
       if (typeof replay !== 'boolean' || (replay && destination !== saved.activeRun.mapId)) return false;
       const definition = nextStory(saved, destination, seasonKey, replay);
       if (!definition) return false;
-      const visit = activeVisit(saved, saved.activeVisitId);
-      if (visit) visit.closed = true;
-      saved.activeVisitId = null;
-      saved.questHistory ??= [];
-      saved.questHistory.push({
-        title: current.story.title, gems: current.gems, endVisit: saved.visits.length, run: saved.activeRun
-      });
+      archiveQuest(saved, current);
       if (destination !== grove) saved.version = 3;
       saved.activeRun = snapshotRun(definition, saved.visits.length, newId(), seasonKey);
       return true;
@@ -904,6 +954,6 @@
     storageAvailable: () => persistent, setReady, startVisit, setResume,
     startAttempt, startLevel, changeChallenge, observe, nameAttempt, confirm, finish, progress, quest, celebrate,
     projectStatus, startProject, setProjectStep, finishProject, allAttempts,
-    calendar, nextStory, visitSeason, nextQuest, report, closedVisits, reward, suggestions, journey, travel
+    calendar, nextStory, visitSeason, nextQuest, restartQuest, report, closedVisits, reward, suggestions, journey, travel
   };
 })();

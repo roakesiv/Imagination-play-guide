@@ -14,6 +14,7 @@
   const memories = window.createFamilyMemories({ screen, element, link, action, row, heading, path, landmarkPicture, views });
   const reports = window.createVisitReports({ screen, element, link, row, symbol, heading,
     pageLinks, path, discoveryList, landmarkPicture, views, memories });
+  window.setupQuestSettings({ state, side: views.side, element, link });
   const gameIdeas = new Map();
   const namedIds = activities.filter(activity => activity.id !== 'custom').map(activity => activity.id);
   // Tiles are arranged left to right in the 4 × 3 watercolor sheet.
@@ -449,7 +450,7 @@
       let start = saved.visits.findIndex(visit => visit.runId !== null);
       for (const item of saved.questHistory) {
         const entry = element('li', '', [item.title, maps[item.run?.mapId || grove.id].name,
-          seasons.label(item.run?.seasonKey), gems(item.gems)].filter(Boolean).join(' · '));
+          seasons.label(item.run?.seasonKey), gems(item.gems), item.restarted && 'Restarted'].filter(Boolean).join(' · '));
         const first = item.run?.startVisit ?? start;
         const visits = saved.visits.slice(first, item.endVisit);
         const reports = visits.map((visit, i) => link('Visit ' + (first + i + 1), path(visit.id, 'report'), 'gv-link'));
@@ -545,13 +546,23 @@
       link('Back to map', id ? path(id, 'map') : views.route('map', map), 'gv-link')));
   }
 
-  function allActivities(id, progress) {
+  function allActivities(id, progress, saved) {
     const { map, quest } = progress;
-    screen.append(heading('See all activities', map.name), views.contextLine(progress));
+    screen.append(heading(saved ? 'Quick activities' : 'See all activities', map.name), views.contextLine(progress));
     const onChoose = activity => choose(id, activity, 'all', map);
-    if (id) screen.append(row(link('Back to map', path(id, 'map'), 'gv-link'), link('Pick from 3', path(id, 'three'), 'gv-link')));
-    else screen.append(row(link('Adventure Quest', views.route('map', map), 'gv-link'),
-      link('Pick from 3', views.route('three', map), 'gv-link'), link('Back to Quests', '#quests', 'gv-link')));
+    if (saved) {
+      const resume = views.resume(saved);
+      if (resume && /\/(activity|project)\//.test(resume)) {
+        screen.append(row(link('Resume your activity', resume, 'gv-button primary')));
+      } else {
+        const listening = views.activityFor(map, 'listen');
+        screen.append(row(action('Try now · ' + listening.title, () => onChoose(listening))));
+      }
+    }
+    const finder = link('Find an activity', views.route('find', map), 'gv-link');
+    if (id) screen.append(row(link('Back to map', path(id, 'map'), 'gv-link'), link('Pick from 3', path(id, 'three'), 'gv-link'), finder));
+    else screen.append(row(link('Pick from 3', views.route('three', map), 'gv-link'), finder,
+      link('Adventure Quest', views.route('map', map), 'gv-link'), link('Back to Quests', '#quests', 'gv-link')));
     const directory = element('div', 'gv-directory');
     for (const group of window.groveCatalog.groups) {
       const section = element('details', 'gv-group');
@@ -562,7 +573,7 @@
       section.append(summary, list);
       directory.append(section);
     }
-    screen.append(link('Find an activity', views.route('find', map)), directory);
+    screen.append(directory);
     if (quest.runId) screen.append(questPanel(id, quest));
   }
 
@@ -717,7 +728,7 @@
       if (key) progress.season = seasons.nameOf(key);
       if (visit.closed && visit.runId !== saved.activeRun?.id) progress.quest.landmarks = [];
     }
-    if (id === 'activities') allActivities(null, progress);
+    if (id === 'activities') allActivities(null, progress, saved);
     else if (id === 'prep') preparation(saved, !saved.activeRun && Object.hasOwn(maps, step) ? maps[step] : progress.map);
     else if (!visit || !step) mapScreen(saved, progress, saved.activeRun ? saved.activeVisitId : null, true);
     else {

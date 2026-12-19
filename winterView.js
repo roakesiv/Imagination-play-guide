@@ -27,11 +27,19 @@ window.createWinterView = function ({ screen, element, link, action, heading, ro
     const run = winter.current(saved);
     const card = link('', base, 'w-invite');
     const title = run ? run.ended ? 'See the story ending' : 'Continue guided adventure' : 'Let’s go on an adventure';
-    const details = run ? run.story.title + ' · ' + run.lit + ' of 6 lanterns lit' :
-      'Follow Amor, play twice at each stop and light the way home.';
+    const details = element('span', '', run ? run.story.title :
+      'Follow Amor, play twice at each stop and light the way home.');
+    if (run) details.append(element('span', 'w-total', run.lit + ' of 6 lanterns lit'));
     const copy = element('span');
-    copy.append(element('small', '', 'Winter stories · Guided play'), element('strong', '', title),
-      element('span', '', details));
+    copy.append(element('small', '', 'Winter stories · Guided play'), element('strong', '', title), details);
+    if (run && !run.ended) {
+      const partial = run.slots[run.placeId] === 1 ? run.placeId :
+        run.story.stops.find(stop => run.slots[stop.placeId] === 1)?.placeId;
+      if (partial) {
+        const place = maps[run.story.mapId].byId[partial];
+        copy.append(element('span', 'w-partial', place.name + ' · 1 of 2 sparks'));
+      }
+    }
     card.append(image('amor-traveler'), copy, symbol('›', 'w-arrow'));
     return card;
   }

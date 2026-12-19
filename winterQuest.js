@@ -42,7 +42,14 @@ window.createWinterQuest = function ({ change, newId, calendar, stamp }) {
           !validStory(run.story) || !text(run.seasonKey) || !Array.isArray(run.visits) ||
           !Array.isArray(run.links) || !ordinal(run.after) || !ordinal(run.completedBefore) ||
           !run.story.stops.some(stop => stop.placeId === run.placeId) || ![0, 1].includes(run.pick) ||
-          typeof run.ended !== 'boolean' || (!run.ended && index < runs.length - 1)) return false;
+          typeof run.ended !== 'boolean') return false;
+      // A restarted story keeps its original reports and shared sparks. It
+      // can only be in the past, with a replacement for the same chapter.
+      if (run.restarted !== undefined) {
+        const next = runs[index + 1];
+        if (run.restarted !== true || run.ended || next?.chapter !== run.chapter ||
+            next.seasonKey !== run.seasonKey || next.story?.id !== run.story.id) return false;
+      } else if (!run.ended && index < runs.length - 1) return false;
       const known = id => run.story.stops.some(stop => stop.placeId === id);
       runIds.add(run.id);
       if (run.picks && !Object.entries(run.picks).every(([id, pick]) => known(id) && [0, 1].includes(pick))) return false;
@@ -53,7 +60,7 @@ window.createWinterQuest = function ({ change, newId, calendar, stamp }) {
       for (const visit of run.visits) {
         if (!text(visit?.id) || visitIds.has(visit.id) || !Array.isArray(visit.attempts) ||
             typeof visit.closed !== 'boolean' || visit.mapId !== run.story.mapId ||
-            (visit.closed ? !ordinal(visit.after) : run.ended || visit !== run.visits.at(-1))) return false;
+            (visit.closed ? !ordinal(visit.after) : run.ended || run.restarted || visit !== run.visits.at(-1))) return false;
         visitIds.add(visit.id);
         for (const item of visit.attempts) {
           if (!text(item?.id) || attemptIds.has(item.id) || !known(item.placeId) ||
@@ -78,6 +85,17 @@ window.createWinterQuest = function ({ change, newId, calendar, stamp }) {
     return run ? run.id === expected?.id && run.revision === expected.revision : expected === null;
   }
 
+  function begin(saved, chapter, story, seasonKey) {
+    const active = saved.visits.find(v => !v.closed);
+    (saved.winterRuns ??= []).push({
+      id: newId(), chapter, story: JSON.parse(JSON.stringify(story)), seasonKey,
+      placeId: story.stops[0].placeId, pick: 0, revision: 0, ended: false, visits: [], links: [],
+      after: saved.visits.length - (active ? 1 : 0),
+      completedBefore: active?.attempts.filter(a => a.completed).length ?? 0
+    });
+    return true;
+  }
+
   function start(expected = null) {
     return change(saved => {
       const last = tracks(saved).at(-1);
@@ -85,16 +103,17 @@ window.createWinterQuest = function ({ change, newId, calendar, stamp }) {
       const chapter = last ? (last.chapter + 1) % stories.length : 0;
       const story = stories[chapter];
       if (!validStory(story)) return false;
-      const active = saved.visits.find(v => !v.closed);
-      (saved.winterRuns ??= []).push({
-        id: newId(), chapter, story: JSON.parse(JSON.stringify(story)),
-        seasonKey: chapter ? last.seasonKey : calendar().keys.find(k => k.startsWith('winter-')),
-        placeId: story.stops[0].placeId, pick: 0, revision: 0, ended: false, visits: [], links: [],
-        after: saved.visits.length - (active ? 1 : 0),
-        completedBefore: active?.attempts.filter(a => a.completed).length ?? 0
-      });
-      return true;
+      return begin(saved, chapter, story, chapter ? last.seasonKey : calendar().keys.find(k => k.startsWith('winter-')));
     });
+  }
+
+  // Called under the parent's restart lock. Use the exact saved edition.
+  function restart(saved) {
+    const run = tracks(saved).at(-1);
+    if (!run || !Object.values(tally(run).slots).some(Boolean)) return false;
+    closeVisit(run, saved);
+    if (!run.ended) run.restarted = true;
+    return begin(saved, run.chapter, run.story, run.seasonKey);
   }
 
   function edit(expected, update) {
@@ -216,6 +235,6 @@ window.createWinterQuest = function ({ change, newId, calendar, stamp }) {
     }
   }
 
-  return { valid, current, start, select, play, eligible, include, pause: expected => edit(expected, closeVisit),
+  return { valid, current, start, restart, select, play, eligible, include, pause: expected => edit(expected, closeVisit),
     end, gems, reports, findVisit };
 };

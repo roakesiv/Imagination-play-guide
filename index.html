@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Imagination Play Guide</title>
   <link rel="stylesheet" href="styles.css?v=one-idea">
-  <link rel="stylesheet" href="ninesia.css?v=5.6.7">
+  <link rel="stylesheet" href="ninesia.css?v=5.7">
   <link rel="stylesheet" href="grove.css?v=5.5.1">
   <link rel="stylesheet" href="groveTrailMap.css?v=5.4.2">
   <link rel="stylesheet" href="questViews.css?v=5.5.3">
-  <link rel="stylesheet" href="winterView.css?v=5.6.3">
+  <link rel="stylesheet" href="winterView.css?v=5.7">
   <link rel="stylesheet" href="sideView.css?v=5.6.4">
   <link rel="stylesheet" href="holidayView.css?v=5.6.5">
   <link rel="stylesheet" href="playFinder.css?v=5.4.2">
@@ -24,6 +24,7 @@
       <header class="home-welcome">
         <p>Imagination Play Guide</p>
         <h1 id="home-heading" tabindex="-1">What shall we do today?</h1>
+        <a class="home-quick" href="#grove/activities">Start now · Quick activities <span aria-hidden="true">→</span></a>
       </header>
       <nav class="starting-paths" aria-label="Choose how to start">
         <a href="#ninesia">
@@ -432,7 +433,7 @@
         <section>
           <h2>Have five minutes?</h2>
           <ol>
-            <li>Open <strong>Quests → Find an activity</strong>. Choose <strong>Up to 5 min</strong>, <strong>No prep</strong> and <strong>Indoors</strong>.</li>
+            <li>Choose <strong>Start now · Quick activities</strong> on Home. For more ideas, use <strong>Find an activity</strong> and choose <strong>Up to 5 min</strong>, <strong>No prep</strong> and <strong>Indoors</strong>.</li>
             <li>Try <strong>Listen for near and far sounds</strong>. Ask, “What’s the closest sound you can hear? What’s farther away?” For your child’s own idea, try <strong>Quick activities → Imagination → Do your own</strong>.</li>
             <li>Choose <strong>We did it!</strong> after playing. Free play adds a family gem. Start an adventure first if you want the game to count toward a quest.</li>
           </ol>
@@ -446,7 +447,7 @@
         </section>
         <section>
           <h2>Let Amor lead a winter adventure</h2>
-          <p>Two plays light a lantern. Try <strong>Another idea</strong>, play a favorite again or choose <strong>We did our own thing → Count our idea</strong> for something you invented. Light all six lanterns, then choose <strong>Bring the fireflies home</strong> to finish the first story. There are three stories. Take as many days as you like.</p>
+          <p>Two plays light a lantern. After one play, look for <strong>1 of 2 sparks</strong> on the Quests invitation. Try <strong>Another idea</strong>, play a favorite again or choose <strong>We did our own thing → Count our idea</strong> for something you invented. Light all six lanterns, then choose <strong>Bring the fireflies home</strong> to finish the first story. There are three stories. Take as many days as you like.</p>
           <p>Each play earns one family gem. After starting the story, a new Amor’s Grove reward can offer <strong>Add a spark</strong> if there’s room at its stop. Use that button to share the play. Counting it again as your own idea would earn a second gem.</p>
           <p><strong>Finish for today</strong> closes only the visit you’re in. A shared spark stays in the original Explore &amp; Play report. Choose <strong>Return to Explore &amp; Play</strong> on the story map to get back to that open visit. If you have an unfinished card, go Home to keep your place.</p>
         </section>
@@ -502,6 +503,13 @@
             <li>Select <strong>Save Creature</strong> to keep the card in this browser. <strong>Export Saved Data</strong> downloads your current draft and saved cards as a JSON file. The maker currently supports export only.</li>
           </ol>
           <a class="guide-link" href="#create">Make a Creature →</a>
+        </section>
+        <section class="parent-settings">
+          <details id="quest-settings">
+            <summary>For grown-ups · Reset a quest</summary>
+            <p>Start one quest over in this browser. Family gems, stars, discoveries, reports, memories, projects and other quests stay safe.</p>
+            <div id="quest-resets"></div>
+          </details>
         </section>
       </div>
     </section>
@@ -708,11 +716,11 @@
   <script src="groveTrails.js?v=5.3.1"></script>
   <script src="groveSeasons.js?v=5.5.1"></script>
   <script src="winterStories.js?v=5.6.3"></script>
-  <script src="winterQuest.js?v=5.6.4"></script>
+  <script src="winterQuest.js?v=5.7"></script>
   <script src="holidayPlay.js?v=5.6.5"></script>
   <script src="quickPlay.js?v=5.6.7"></script>
   <script src="sideQuests.js?v=5.6.7"></script>
-  <script src="groveState.js?v=5.6.7"></script>
+  <script src="groveState.js?v=5.7"></script>
   <script src="groveTrailMap.js?v=5.4.2"></script>
   <script src="discovery.js?v=5.6.4"></script>
   <script src="projectViews.js?v=5.4.2"></script>
@@ -720,15 +728,16 @@
   <script src="quickView.js?v=5.6.6"></script>
   <script src="playFinder.js?v=5.6.6"></script>
   <script src="winterArt.js?v=5.6.3"></script>
-  <script src="winterView.js?v=5.6.7"></script>
+  <script src="winterView.js?v=5.7"></script>
   <script src="sideArt.js?v=5.6.4"></script>
   <script src="yuleArt.js?v=5.6.5"></script>
   <script src="holidayView.js?v=5.6.6"></script>
-  <script src="sideView.js?v=5.6.5"></script>
+  <script src="sideView.js?v=5.7"></script>
   <script src="questViews.js?v=5.6.7"></script>
   <script src="familyMemories.js?v=5.5.3"></script>
   <script src="visitReports.js?v=5.6.6"></script>
-  <script src="groveView.js?v=5.6.6"></script>
+  <script src="questSettings.js?v=5.7"></script>
+  <script src="groveView.js?v=5.7"></script>
   <script src="easyIdeas.js"></script>
   <script src="easyPlay.js?v=5.3.1"></script>
   <script src="ninesiaView.js?v=5.3.1"></script>

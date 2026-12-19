@@ -190,5 +190,5 @@ window.createSideView = function ({ screen, element, heading, row, symbol, link,
     screen.append(card(saved, key === 'lego' ? 'nature' : 'lego'));
   }
 
-  return { render, shelf, shortcut, reward, game: holidays.game };
+  return { render, shelf, shortcut, reward, game: holidays.game, tally, title: key => words[key].title };
 };
